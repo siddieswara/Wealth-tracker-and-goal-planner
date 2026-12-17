@@ -1,6 +1,6 @@
 // Offline support. Network first, so a new version shows up as soon as you're online;
 // falls back to the cached copy when offline. Never touches GitHub API calls (your data).
-const CACHE = 'wealth-v1';
+const CACHE = 'wealth-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

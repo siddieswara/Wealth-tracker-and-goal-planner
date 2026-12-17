@@ -4,11 +4,16 @@ A private, single-page wealth tracker that runs in any browser on laptop or phon
 It has no server, no login and no build step. It does not depend on Claude.
 
 ## What it does
+- **Your next step:** one clear action for this month, worked out from your numbers
+- **This month:** tick each SIP, savings transfer or EMI as you pay it (updates balances), a monthly routine checklist, and a streak of months on plan
 - Net worth, gain on money invested, monthly savings rate, emergency-fund cover
 - Holdings in any currency (savings, mutual funds, stocks, EPF/PPF/NPS, gold, chit funds, loans…)
 - Goals with deadline, projected finish date and the monthly amount needed
 - Blunt health checks (emergency cover, savings rate, costly debt, stale values, chit risk)
-- 1–30 year projection, monthly history log
+- 1–30 year projection with yearly SIP step-up and an inflation-adjusted (today's money) view
+- Monthly net worth history chart
+- Privacy mode (hides amounts on screen), light/dark theme
+- CSV export of holdings and history for Excel
 - Backup to a file or text, and restore
 - Works offline and can be installed to the phone home screen
 
@@ -38,7 +43,11 @@ Open the old tracker in Claude → Settings → Backup → **Copy backup**.
 Open this app → Backup → paste → **Import** (press twice to confirm).
 
 ## Run locally
-Any static server works:
+**Easiest (Windows, Mac, anything):** download the ZIP from GitHub (Code → Download ZIP), unzip it,
+and double-click `index.html`. It opens in your browser and works fully, sync included.
+Offline install to the home screen needs the hosted version.
+
+Or with any static server:
 ```
 python3 -m http.server 8000
 ```

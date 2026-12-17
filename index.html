@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wealth">
-<link rel="manifest" href="manifest.webmanifest">
+<script>if(location.protocol!=="file:"){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l)}try{const u=JSON.parse(localStorage.getItem("wt-ui"))||{};if(u.theme)document.documentElement.dataset.theme=u.theme;if(u.priv)document.documentElement.classList.add("priv")}catch(e){}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,19 +135,57 @@ legend{font-size:13px;color:var(--sl);font-weight:600;padding:0 4px}
 #banner{display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--card);font-size:14px}
 .empty{padding:20px;border:1px dashed var(--ln);border-radius:12px;color:var(--sl)}
 footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--ln)}
+.topbar{display:flex;align-items:center;gap:6px;padding:10px 0 6px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand img{border-radius:8px}
+.topbar .sp{flex:1}
+.topbar button{min-height:40px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.topbar svg{width:18px;height:18px}
+.next{margin:6px 0 4px;padding:18px 20px;border-radius:16px;border:2px solid var(--y);display:grid;gap:6px}
+.next .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sl)}
+.next b{font-size:clamp(18px,2.6vw,22px);line-height:1.3}
+.next p{margin:0;color:var(--sl);max-width:75ch}
+.month{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.mbox{background:var(--card);border-radius:16px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.mbox h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pay{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;border-bottom:1px solid var(--ln);font-size:15px;cursor:pointer}
+.pay:last-child{border-bottom:0}
+.pay input{width:22px;min-height:22px;margin:0}
+.pay .amt{font-variant-numeric:tabular-nums;font-weight:700}
+.pay.done span:not(.amt){text-decoration:line-through;color:var(--sl)}
+.todo{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:15px;padding:4px 0}
+.todo i{font-style:normal;font-weight:800;text-align:center}
+.todo.ok i{color:var(--ok)}.todo.no i{color:var(--sl)}
+.streak{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots span{width:18px;height:18px;border-radius:5px;background:var(--ln)}
+.dots span.on{background:var(--ok)}.dots span.part{background:var(--warn)}
+#hchart{width:100%;height:220px;display:block;margin-top:8px}
+.priv :is(.fig b,.fig i,.kv b,.hr .n,.goal .small,.grp>span:last-child,#hist,#headline,#projT,#tip,svg text,.chk strong,.chk p,.next b,.next p,.pay .amt,#logNote,.uv input){filter:blur(8px)}
+.priv .val{color:transparent;text-shadow:0 0 10px var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main>
-<nav class="scroll" aria-label="Sections"><a href="#top">Overview</a><a href="#health">Health</a><a href="#goals">Goals</a><a href="#holdings">Holdings</a><a href="#projection">Projection</a><a href="#history">History</a><a href="#settings">Settings</a></nav>
+<div class="topbar"><a class="brand" href="#top"><img src="icon.svg" alt="" width="30" height="30">Wealth</a><span class="sp"></span>
+<button type="button" class="ghost" id="privBtn" aria-pressed="false" title="Hide amounts on screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Hide</span></button>
+<button type="button" class="ghost" id="themeBtn" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Auto</span></button></div>
+<nav class="scroll" aria-label="Sections"><a href="#top">Overview</a><a href="#month">This month</a><a href="#health">Health</a><a href="#goals">Goals</a><a href="#holdings">Holdings</a><a href="#projection">Projection</a><a href="#history">History</a><a href="#settings">Settings</a></nav>
 <div id="banner"></div>
 <header id="top">
 <h1 id="headline">Loading your wealth tracker…</h1>
 <p class="sub" id="lede">Everything you own and owe, what goes in each month, and whether your goals are on schedule.</p>
 <div class="acts" id="acts"><button class="yel" id="upd">Update values</button><button id="addHold">Add holding</button><button id="addGoal">Add goal</button></div>
 <div id="figs"></div>
+<div id="next"></div>
 </header>
+
+<section id="month">
+<h2>This month</h2>
+<p class="sub">Tick each payment as you make it. Ticking adds it to that holding's balance and to what you've put in, so the numbers stay current between updates.</p>
+<div class="month" id="monthBox"></div>
+</section>
 
 <section id="health">
 <h2>Health checks</h2>
@@ -175,7 +213,9 @@ footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--ln)}
 <h2 id="projT">Projection</h2>
 <p class="sub">Your net worth if you keep today's monthly amounts and each holding earns its expected return. Loans shrink by their payments. The dashed line is the same plan with zero growth, so the gap between the lines is what compounding adds.</p>
 <div class="row"><label style="display:flex;align-items:center;gap:8px">Horizon <select id="hz" style="width:auto"><option value="12">1 year</option><option value="36">3 years</option><option value="60" selected>5 years</option><option value="120">10 years</option><option value="240">20 years</option><option value="360">30 years</option></select></label>
-<label style="display:flex;align-items:center;gap:8px">Extra per month <input id="extra" type="number" inputmode="decimal" min="0" step="500" value="0" style="width:8em"></label></div>
+<label style="display:flex;align-items:center;gap:8px">Extra per month <input id="extra" type="number" inputmode="decimal" min="0" step="500" value="0" style="width:8em"></label>
+<label style="display:flex;align-items:center;gap:8px" title="Raise every monthly amount by this % each year, for example with your salary hikes">Yearly step-up % <input id="stepup" type="number" inputmode="decimal" min="0" max="50" step="1" value="0" style="width:5.5em"></label>
+<label class="cb" style="min-height:44px"><input type="checkbox" id="real"> Show in today's money</label></div>
 <div id="tip" aria-live="polite"></div>
 <svg id="chart" role="img" aria-label="Net worth projection"></svg>
 <p class="small">Expected returns are your own assumptions, not promises. Equity can fall 30% or more in a bad year.</p>
@@ -185,6 +225,7 @@ footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--ln)}
 <h2>History</h2>
 <p class="sub">Log your net worth once a month after updating values. Over a year, this is the chart that tells you the truth.</p>
 <p class="row"><button class="pri" id="logBtn">Log this month</button><span class="small" id="logNote"></span></p>
+<svg id="hchart" role="img" aria-label="Net worth history"></svg>
 <div class="alloc" id="hist"></div>
 </section>
 
@@ -217,6 +258,9 @@ footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--ln)}
 <div class="row"><button class="pri" type="submit">Save and sync now</button><button type="button" id="syncNow">Sync now</button><button type="button" id="syncOff" class="danger">Turn off on this device</button></div>
 </form>
 
+<h3>Export for Excel</h3>
+<div class="panel"><p class="small">CSV files open in Excel or Google Sheets.</p><div class="row"><button id="csvH">Holdings CSV</button><button id="csvS">History CSV</button></div></div>
+
 <h3>Backup</h3>
 <div class="panel">
 <p class="small">Keep a backup somewhere safe, even with sync on. To restore, load a backup and import it. Items with the same id are overwritten, and nothing else is deleted. A backup copied from the old Claude version of this tracker works here too.</p>
@@ -239,8 +283,8 @@ const LEGACY={'Retirement (EPF/PPF/NPS)':'Retirement','Debt fund':'Fixed income'
 const CURS=['INR','USD','EUR','GBP','AED','SGD','AUD','CAD','JPY','CHF','SAR','QAR','NZD','HKD'];
 const REGIONS=['India','US','Europe','UK','Global','Other'];
 const CFG0={base:'INR',income:0,essentials:0,inflation:5,coverTarget:6,rates:{},types:TYPES0};
-const COLS=['holdings','goals','snaps'];
-const S={cfg:{...CFG0},holdings:{},goals:{},snaps:{},tomb:{},ready:false};
+const COLS=['holdings','goals','snaps','paid'];
+const S={cfg:{...CFG0},holdings:{},goals:{},snaps:{},paid:{},tomb:{},ready:false};
 let undoFn=null;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -273,10 +317,11 @@ function sim(hs,n,opt={}){
   const v=hs.map(h=>h.bv),tot=()=>hs.reduce((a,h,i)=>a+(h.debt?-v[i]:v[i]),0);
   const lumps=(opt.lumps||[]).map(l=>({...l,v:0}));let extra=0;const out=[tot()];
   for(let m=1;m<=n;m++){
-    hs.forEach((h,i)=>{const r=opt.flat&&!h.debt?0:num(h.rate)/1200,c=opt.noContrib||!active(h,m)?0:h.bm;
+    const sf=(1+(opt.step||0)/100)**Math.floor((m-1)/12);
+    hs.forEach((h,i)=>{const r=opt.flat&&!h.debt?0:num(h.rate)/1200,c=opt.noContrib||!active(h,m)?0:h.bm*(h.debt?1:sf);
       v[i]=h.debt?Math.max(0,v[i]*(1+r)-c):v[i]*(1+r)+c});
     lumps.forEach(l=>{l.v=l.v*(1+(opt.flat?0:l.r/1200));if(m===l.m)l.v+=l.amt});
-    if(opt.extra)extra=extra*(1+(opt.flat?0:(opt.er||0)/1200))+opt.extra;
+    if(opt.extra)extra=extra*(1+(opt.flat?0:(opt.er||0)/1200))+opt.extra*sf;
     out.push(tot()+lumps.reduce((a,l)=>a+l.v,0)+extra);
   }
   return out;
@@ -412,8 +457,9 @@ function renderHoldings(F){
 function drawChart(){
   const svg=$('#chart'),W=svg.clientWidth||600,Hh=svg.clientHeight||280,n=+$('#hz').value,extra=num($('#extra').value);
   const F=figures(),hs=F.mine,er=wrate(hs.filter(h=>!h.debt));
-  const a=sim(hs,n,{extra,er}),b=sim(hs,n,{flat:true,extra}),yrs=n/12;
-  $('#projT').textContent=hs.length?`Projection: ${short(a[n])} in ${yrs} year${yrs>1?'s':''}`+(a[n]-b[n]>0?`, ${short(a[n]-b[n])} of it from growth`:''):'Projection';
+  const su=num($('#stepup').value),real=$('#real').checked,infl=num(S.cfg.inflation),dfl=(arr)=>real?arr.map((v,i)=>v/(1+infl/100)**(i/12)):arr;
+  const a=dfl(sim(hs,n,{extra,er,step:su})),b=dfl(sim(hs,n,{flat:true,extra,step:su})),yrs=n/12;
+  $('#projT').textContent=hs.length?`Projection: ${short(a[n])} in ${yrs} year${yrs>1?'s':''}`+(real?' in today\'s money':'')+(a[n]-b[n]>0?`, ${short(a[n]-b[n])} of it from growth`:''):'Projection';
   if(!hs.length){svg.innerHTML='';return}
   const narrow=W<480,pl=narrow?48:60,pr=10,pt=20,pb=28;
   const mx=Math.max(...a,...b,0)*1.06||1,mn=Math.min(...a,...b,0);
@@ -428,13 +474,14 @@ function drawChart(){
   g+=`<circle cx="${x(n)}" cy="${y(a[n])}" r="4" fill="currentColor"/><text x="${x(n)-6}" y="${y(a[n])-9}" text-anchor="end" font-size="13" font-weight="700" fill="currentColor">${esc(short(a[n]))}</text>`;
   g+=`<line id="hl" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="currentColor" stroke-opacity="0"/><circle id="hd" r="5" fill="#ffd84a" stroke="currentColor" stroke-width="2" opacity="0"/>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
-  const mv=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n,Math.round((e.clientX-r.left-pl)/(W-pl-pr)*n)));const l=svg.querySelector('#hl'),d=svg.querySelector('#hd');l.setAttribute('x1',x(i));l.setAttribute('x2',x(i));l.setAttribute('stroke-opacity','.35');d.setAttribute('cx',x(i));d.setAttribute('cy',y(a[i]));d.setAttribute('opacity','1');$('#tip').textContent=`${i?mLabel(i):'Now'}: ${money(a[i])} projected, ${money(b[i])} with no growth`};
+  const mv=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n,Math.round((e.clientX-r.left-pl)/(W-pl-pr)*n)));const l=svg.querySelector('#hl'),d=svg.querySelector('#hd');l.setAttribute('x1',x(i));l.setAttribute('x2',x(i));l.setAttribute('stroke-opacity','.35');d.setAttribute('cx',x(i));d.setAttribute('cy',y(a[i]));d.setAttribute('opacity','1');$('#tip').textContent=`${i?mLabel(i):'Now'}: ${money(a[i])} projected, ${money(b[i])} with no growth${real?' (today\'s money)':''}`};
   svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=()=>{$('#tip').textContent='';const d=svg.querySelector('#hd');d&&d.setAttribute('opacity','0')};
 }
 
 function renderHist(){
   const s=Object.entries(S.snaps).sort((a,b)=>a[0]<b[0]?-1:1),has=S.snaps[CUR];
   $('#logNote').textContent=has?`Logged for ${keyLabel(CUR)}: ${money(num(has.nw),has.cur||base())}. Logging again replaces it.`:`Not logged yet for ${keyLabel(CUR)}.`;
+  histChart();
   if(!s.length){$('#hist').innerHTML='<div class="empty">No months logged yet.</div>';return}
   const max=Math.max(...s.map(x=>Math.abs(num(x[1].nw))))||1;
   $('#hist').innerHTML=s.slice(-24).map(([k,v],i,arr)=>{const prev=i?num(arr[i-1][1].nw):null,dv=prev==null?null:num(v.nw)-prev;
@@ -454,12 +501,107 @@ function renderTypes(){
   $('#typeList').innerHTML=typeDraft.map((t,i)=>`<div class="tl"><input value="${esc(t.name)}" data-tn="${i}" aria-label="Type name"><select data-tg="${i}" aria-label="Class">${GROUPS.map(g=>`<option ${g===t.group?'selected':''}>${g}</option>`).join('')}</select><button type="button" class="icon" data-tr="${i}" aria-label="Remove ${esc(t.name)}">×</button></div>`).join('');
 }
 
-function render(){if(!S.ready)return;const F=figures();renderTop(F);renderChecks(F);renderGoals();renderHoldings(F);drawChart();renderHist();renderCfg()}
-const ro=new ResizeObserver(()=>{if(S.ready)drawChart()});ro.observe($('#chart'));
+function render(){if(!S.ready)return;const F=figures();renderTop(F);renderNext(F);renderMonth(F);renderChecks(F);renderGoals();renderHoldings(F);drawChart();renderHist();renderCfg()}
+const ro=new ResizeObserver(()=>{if(S.ready){drawChart();histChart()}});ro.observe($('#chart'));ro.observe($('#hchart'));
+
+
+/* ---------- next step, this month, streak ---------- */
+const payKey=(m,id)=>m+'_'+id;
+const monthKey=o=>ym(new Date(today.getFullYear(),today.getMonth()+o,1));
+const planned=()=>H().filter(h=>h.bm>0&&active(h,1)).sort((a,b)=>(a.debt-b.debt)||((!!b.ef)-(!!a.ef))||(b.bm-a.bm));
+function monthStat(m){const ps=Object.values(S.paid).filter(p=>p&&p.m===m),of=Math.max(0,...ps.map(p=>num(p.of)));return {n:ps.length,of,full:of>0&&ps.length>=of}}
+function streak(){
+  const pl=planned(),cur=pl.length>0&&pl.every(h=>S.paid[payKey(CUR,h.id)]);let n=cur?1:0;
+  for(let o=-1;o>-600;o--){if(monthStat(monthKey(o)).full)n++;else break}
+  return {n,cur};
+}
+function nextStep(F){
+  const ess=num(S.cfg.essentials),ct=num(S.cfg.coverTarget)||6,efH=F.hs.filter(h=>h.ef&&!h.debt),efM=efH.reduce((a,h)=>a+(active(h,1)?h.bm:0),0);
+  if(F.hs.some(h=>!h.fx))return ['Set your exchange rates','Holdings in another currency count as zero until you do. Go to Settings.'];
+  if(!efH.length)return ['Mark your emergency fund','Edit the savings account you keep for emergencies and tick "Part of my emergency fund". If you have none, open one before you invest anywhere else.'];
+  if(!ess)return ['Enter your monthly essentials in Settings','Rent, EMIs, bills and insurance you must pay even with no income. Without that number, nothing here can tell you how safe you are.'];
+  const costly=F.debts.filter(h=>num(h.rate)>=12&&h.bv>0).sort((a,b)=>num(b.rate)-num(a.rate))[0];
+  if(costly&&F.cover>=1)return [`Pay down ${costly.name} first`,`It costs ${pct(num(costly.rate))} a year. Every extra rupee there is a guaranteed return that no investment reliably beats.`];
+  for(const t of [1,3,ct])if(F.cover<t){
+    const need=ess*t-F.ef,m=sim(efH,600).findIndex(x=>x>=ess*t);
+    return [efM?`Put ${money(efM)} into your emergency fund this month`:'Set a monthly amount for your emergency fund',
+      `You have ${F.cover.toFixed(1)} months of cover. ${money(need)} more gets you to ${t} month${t>1?'s':''}`+(efM?(m>0?`, around ${mLabel(m)} at this pace.`:'.'):'. With nothing going in each month, it never gets there.')+(t<=3?' Until then, this comes before any new investment.':'')];
+  }
+  if(efM>0)return ['Your emergency fund is full. Redirect its monthly amount',`Move the ${money(efM)} a month into long-term investing, such as an index fund. Touch the fund itself only for real emergencies.`];
+  const pend=planned().filter(h=>!S.paid[payKey(CUR,h.id)]);
+  if(pend.length)return [`${pend.length} payment${pend.length>1?'s':''} still to make this month`,pend.map(h=>h.name).join(', ')+'.'];
+  if(!S.snaps[CUR])return ['Update your values and log this month','Five minutes. A year of logged months is the most honest picture of your progress you will get.'];
+  return ['You\'re on plan this month','Nothing to do until next month. Don\'t tinker. Consistency is the whole game.'];
+}
+function renderNext(F){
+  if(!F.hs.length){$('#next').innerHTML='';return}
+  const [t,b]=nextStep(F);$('#next').innerHTML=`<div class="next"><span class="lbl">Your next step</span><b>${esc(t)}</b><p>${esc(b)}</p></div>`;
+}
+function renderMonth(F){
+  const box=$('#monthBox'),sec=$('#month');
+  if(!F.hs.length){sec.style.display='none';return}sec.style.display='';
+  if(box.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+  const pl=planned(),done=pl.filter(h=>S.paid[payKey(CUR,h.id)]),st=streak();
+  const pays=pl.length?pl.map(h=>{const on=!!S.paid[payKey(CUR,h.id)];return `<label class="pay${on?' done':''}"><input type="checkbox" data-pay="${esc(h.id)}" ${on?'checked':''}><span>${esc(h.name)}${h.debt?' (payment)':''}</span><span class="amt">${esc(money(num(h.monthly),h.cur))}</span></label>`}).join(''):'<div class="small">Give a holding a monthly amount and it shows up here.</div>';
+  const stale=F.hs.filter(h=>!h.updated||(Date.now()-h.updated)>30*864e5).length,logged=!!S.snaps[CUR],safe=Sync.on()||(Date.now()-lastBackup())<35*864e5;
+  const todo=(ok,txt)=>`<div class="todo ${ok?'ok':'no'}"><i>${ok?'✓':'○'}</i><span>${txt}</span></div>`;
+  const dots=[];for(let o=-11;o<=0;o++){const k=monthKey(o);let c='';if(o===0)c=st.cur?'on':done.length?'part':'';else{const m=monthStat(k);c=m.full?'on':m.n?'part':''}dots.push(`<span class="${c}" title="${esc(keyLabel(k))}"></span>`)}
+  box.innerHTML=`<div class="mbox"><h3><span>Payments, ${esc(keyLabel(CUR))}</span><span class="small">${done.length} of ${pl.length} done</span></h3>${pays}</div>
+  <div class="mbox"><h3>Monthly routine</h3>
+    ${todo(pl.length&&done.length===pl.length,'Make every planned payment')}
+    ${todo(!stale,stale?`Update values (${stale} older than 30 days)`:'Values are up to date')}
+    ${todo(logged,logged?'Month logged':'Log this month\'s net worth')}
+    ${todo(safe,Sync.on()?'Sync is on':safe?'Backup is recent':'Download a backup or turn on sync')}
+    <div class="row" style="margin-top:4px"><button class="yel" data-act="upd">Update values</button>${logged?'':'<button data-act="log">Log month</button>'}</div></div>
+  <div class="mbox"><h3>Streak</h3><div class="streak">${st.n} month${st.n===1?'':'s'}</div><div class="small">${st.n?'In a row with every planned payment made.':'Make every planned payment this month to start one.'} Breaking it once is normal. Breaking it twice is a habit.</div><div class="dots" aria-label="Last 12 months">${dots.join('')}</div><div class="small">Green: all paid. Amber: some paid.</div></div>`;
+}
+async function togglePay(id,on){
+  const h=S.holdings[id];if(!h)return;const k=payKey(CUR,id),debt=groupOf(h.kind)==='Debt';
+  if(on){if(S.paid[k])return;const amt=num(h.monthly),nh={...h};
+    if(debt)nh.value=Math.max(0,num(h.value)-amt);else{nh.value=num(h.value)+amt;nh.invested=num(h.invested)+amt}
+    await put('holdings',id,nh,true);await put('paid',k,{m:CUR,h:id,amt,of:planned().length});toast(`${h.name}: ${money(amt,curOf(h))} recorded`);
+  }else{const p=S.paid[k];if(!p)return;const amt=num(p.amt),nh={...h};
+    if(debt)nh.value=num(h.value)+amt;else{nh.value=Math.max(0,num(h.value)-amt);nh.invested=Math.max(0,num(h.invested)-amt)}
+    await put('holdings',id,nh,true);await del('paid',k);
+  }
+  render();
+}
+function histChart(){
+  const svg=$('#hchart'),s=Object.entries(S.snaps).sort((a,b)=>a[0]<b[0]?-1:1).slice(-36);
+  if(s.length<2){svg.style.display='none';svg.innerHTML='';return}svg.style.display='';
+  const W=svg.clientWidth||600,Hh=svg.clientHeight||220,pl=W<480?48:60,pr=12,pt=16,pb=26,v=s.map(x=>num(x[1].nw)),L=s.length-1;
+  const mx=Math.max(...v,0)*1.05,mn=Math.min(...v,0),rg=(mx-mn)||1,x=i=>pl+(W-pl-pr)*i/L,y=t=>pt+(Hh-pt-pb)*(1-(t-mn)/rg);
+  let g='';for(let k=0;k<=3;k++){const t=mn+rg*k/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" stroke-opacity=".1"/><text x="${pl-8}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${esc(short(t))}</text>`}
+  const lab=L>3?[0,Math.round(L/2),L]:[0,L];lab.forEach(i=>g+=`<text x="${x(i)}" y="${Hh-6}" text-anchor="${i===0?'start':i===L?'end':'middle'}" font-size="12" fill="currentColor" fill-opacity=".6">${esc(keyLabel(s[i][0]))}</text>`);
+  const d=v.map((t,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(t).toFixed(1)).join('');
+  g+=`<path d="${d}L${x(L)} ${y(Math.max(mn,0))}L${x(0)} ${y(Math.max(mn,0))}Z" fill="#ffd84a" fill-opacity=".35"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5"/>`+v.map((t,i)=>`<circle cx="${x(i)}" cy="${y(t)}" r="3.5" fill="currentColor"><title>${esc(keyLabel(s[i][0])+': '+money(t))}</title></circle>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
+}
+
+/* ---------- look and feel: theme, privacy ---------- */
+const UI=(()=>{try{return JSON.parse(localStorage.getItem('wt-ui'))||{}}catch(e){return {}}})();
+const saveUI=()=>{try{localStorage.setItem('wt-ui',JSON.stringify(UI))}catch(e){}};
+function renderUI(){const r=document.documentElement;if(UI.theme)r.dataset.theme=UI.theme;else delete r.dataset.theme;
+  $('#themeBtn span').textContent=UI.theme==='dark'?'Dark':UI.theme==='light'?'Light':'Auto';
+  r.classList.toggle('priv',!!UI.priv);$('#privBtn').setAttribute('aria-pressed',String(!!UI.priv));$('#privBtn span').textContent=UI.priv?'Show':'Hide'}
+$('#themeBtn').onclick=()=>{UI.theme=!UI.theme?'dark':UI.theme==='dark'?'light':'';saveUI();renderUI();drawChart();histChart()};
+$('#privBtn').onclick=()=>{UI.priv=!UI.priv;saveUI();renderUI()};
+renderUI();
+
+/* ---------- files: download, CSV ---------- */
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{if(typeof c==='number')return String(Math.round(c*100)/100);let v=String(c??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+const dstamp=()=>new Date().toISOString().slice(0,10);
+$('#csvH').onclick=()=>{const rows=[['Name','Type','Class','Region','Currency','Platform','Invested','Value now',`Value in ${base()}`,'Monthly','Return or interest % a year','Emergency fund','Counts in net worth','Last updated','Notes']];
+  H().forEach(h=>rows.push([h.name,h.kind,h.grp,h.region,h.cur,h.platform||'',num(h.invested),num(h.value),h.debt?-h.bv:h.bv,num(h.monthly),num(h.rate),h.ef?'Yes':'No',h.mine?'Yes':'No',h.updated?new Date(h.updated).toISOString().slice(0,10):'',h.notes||'']));
+  download(`holdings-${dstamp()}.csv`,csv(rows),'text/csv');toast('Holdings CSV downloaded')};
+$('#csvS').onclick=()=>{const rows=[['Month','Net worth','Invested','Currency']];
+  Object.entries(S.snaps).sort((a,b)=>a[0]<b[0]?-1:1).forEach(([k,v])=>rows.push([k,num(v.nw),num(v.inv),v.cur||base()]));
+  if(rows.length<2)return toast('No months logged yet');download(`history-${dstamp()}.csv`,csv(rows),'text/csv');toast('History CSV downloaded')};
 
 /* ---------- storage: this browser, plus optional sync to a private GitHub repo ---------- */
 const LS='wt1',LSS='wt-sync',LSM='wt-meta';
-const state=()=>({cfg:S.cfg,holdings:S.holdings,goals:S.goals,snaps:S.snaps,tomb:S.tomb});
+const state=()=>({cfg:S.cfg,...Object.fromEntries(COLS.map(c=>[c,S[c]])),tomb:S.tomb});
 function apply(st){S.cfg={...CFG0,...(st.cfg||{})};for(const c of COLS)S[c]=st[c]||{};S.tomb=st.tomb||{}}
 function loadLocal(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(state()))}catch(e){toast('This browser refused to save. Download a backup now.')}}
@@ -470,7 +612,7 @@ const lastBackup=()=>meta().backup||0;
    Two copies merge item by item: the newer change wins, so edits made on the phone and
    on the laptop between syncs are both kept. */
 function merge(a,b){
-  const out={cfg:null,holdings:{},goals:{},snaps:{},tomb:{...(a.tomb||{})}};
+  const out={cfg:null,...Object.fromEntries(COLS.map(c=>[c,{}])),tomb:{...(a.tomb||{})}};
   for(const [k,t] of Object.entries(b.tomb||{}))out.tomb[k]=Math.max(num(out.tomb[k]),num(t));
   const pick=(x,y)=>!x?y:!y?x:(num(y._t)>num(x._t)?y:x);
   out.cfg=pick(a.cfg&&a.cfg._t?a.cfg:null,b.cfg)||a.cfg||{...CFG0};
@@ -480,7 +622,7 @@ function merge(a,b){
   return out;
 }
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
-const pickState=o=>({cfg:o.cfg,holdings:o.holdings||{},goals:o.goals||{},snaps:o.snaps||{},tomb:o.tomb||{}});
+const pickState=o=>({cfg:o.cfg,...Object.fromEntries(COLS.map(c=>[c,o[c]||{}])),tomb:o.tomb||{}});
 const b64enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(o)};
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 
@@ -557,7 +699,7 @@ function banner(t){const b=$('#banner');b.textContent=t;b.style.display=t?'block
 function start(){
   Sync.load();
   const L=loadLocal();
-  apply({cfg:L.cfg,holdings:L.holdings,goals:L.goals,snaps:L.snaps,tomb:L.tomb});
+  apply(L);
   S.ready=true;render();renderSync();
   Sync.run();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.run()});
@@ -631,7 +773,8 @@ function updateAll(){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-eh],[data-dh],[data-eg],[data-add],[data-go],[data-tr]');if(!t)return;
+  const t=e.target.closest('[data-eh],[data-dh],[data-eg],[data-add],[data-go],[data-tr],[data-act]');if(!t)return;
+  if(t.dataset.act==='upd')return updateAll();if(t.dataset.act==='log')return $('#logBtn').click();
   if(t.dataset.eh)editHolding(t.dataset.eh);
   else if(t.dataset.eg)editGoal(t.dataset.eg);
   else if(t.dataset.add)t.dataset.add==='h'?editHolding(null):editGoal(null);
@@ -644,11 +787,12 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.v){const id=t.dataset.v,h=S.holdings[id];if(!h)return;const nv=num(t.value);if(nv===num(h.value))return;const old={...h};t.blur();put('holdings',id,{...h,value:nv,updated:Date.now()});toast(`${h.name} updated`,()=>put('holdings',id,old))}
   if(t.dataset.lump){const id=t.dataset.lump;put('goals',id,{...S.goals[id],lumpOn:t.checked})}
+  if(t.dataset.pay){t.blur();togglePay(t.dataset.pay,t.checked)}
   if(t.dataset.tg!=null)typeDraft[+t.dataset.tg].group=t.value;
 });
 $('#upd').onclick=updateAll;
 $('#addHold').onclick=()=>editHolding(null);$('#addGoal').onclick=()=>editGoal(null);
-$('#hz').onchange=drawChart;$('#extra').oninput=drawChart;
+$('#hz').onchange=drawChart;$('#extra').oninput=drawChart;$('#stepup').oninput=drawChart;$('#real').onchange=drawChart;
 $('#addType').onclick=()=>{typeDraft.push({name:'New type',group:'Other'});renderTypes();$('#typeList').lastElementChild.querySelector('input').select()};
 $('#logBtn').onclick=()=>{const F=figures();put('snaps',CUR,{nw:F.nw,inv:F.inv,cur:base(),at:Date.now()});toast(`Logged ${money(F.nw)} for ${keyLabel(CUR)}`)};
 $('#cfgForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements,r={...(S.cfg.rates||{})};
@@ -673,7 +817,7 @@ $('#syncOff').onclick=()=>{if(!Sync.on())return;Sync.cfg=null;localStorage.remov
 /* backup */
 const backupText=()=>JSON.stringify({app:'wealth-tracker',v:3,exported:new Date().toISOString(),...state()},null,1);
 $('#copyB').onclick=async()=>{const txt=backupText();try{await navigator.clipboard.writeText(txt);setMeta({backup:Date.now()});toast('Backup copied')}catch(e){$('#impT').value=txt;$('#impT').select();toast('Copy blocked. The backup is in the box below, so copy it from there.')}};
-$('#dlB').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download=`wealth-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);setMeta({backup:Date.now()});render();toast('Backup downloaded')};
+$('#dlB').onclick=()=>{download(`wealth-backup-${dstamp()}.json`,backupText(),'application/json');setMeta({backup:Date.now()});render();toast('Backup downloaded')};
 $('#fileB').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#impT').value=await file.text();e.target.value='';impArm=false;$('#impB').click()};
 let impArm=false;
 $('#impB').onclick=async()=>{let d;try{d=JSON.parse($('#impT').value)}catch(e){$('#impN').textContent='That isn\'t a valid backup.';return}
