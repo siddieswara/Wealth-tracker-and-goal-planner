@@ -132,11 +132,11 @@
   function renderHome() {
     const el = $('#tab-home'), F = figures();
     if (!F.hs.length) {
-      el.innerHTML = `<div class="hero"><div class="lbl">Welcome</div><div class="big" style="font-size:30px">Your money, in one place</div><p class="sub">Everything you own and owe, where it's growing, and whether your goals are on schedule. Your data stays on this phone.</p></div>
-      <div class="card"><h3>1. Your basics</h3><p class="muted">Currency, take-home pay and the essentials you must pay each month.</p><button class="btn pri" data-go="more:settings">Open settings</button></div>
-      <div class="card"><h3>2. What you own and owe</h3><p class="muted">Import your mutual fund statement (CAS) or broker holdings, or add each account by hand.</p><div class="row"><button class="btn yel" data-go="more:import">Import a statement</button><button class="btn" data-act="addHolding">Add by hand</button></div></div>
-      <div class="card"><h3>3. Goals</h3><p class="muted">Set a target and a date. The app tells you if you're on track and what it would take.</p><button class="btn" data-act="addGoal">Add a goal</button></div>
-      <div class="card"><h3>Moving from the old version?</h3><p class="muted">In the old app, go to Backup and download a backup file. Then restore it here under More, Backup.</p><button class="btn" data-go="more:backup">Restore a backup</button></div>`;
+      el.innerHTML = `<div class="hero"><div class="lbl">Welcome</div><div class="big" style="font-size:30px">Your money, in one place</div><p class="sub">Private. Stays on this phone.</p></div>
+      <div class="card"><h3>1. Your basics</h3><p class="muted">Currency, pay and monthly essentials.</p><button class="btn pri" data-go="more:settings">Open settings</button></div>
+      <div class="card"><h3>2. What you own and owe</h3><p class="muted">Import a CAS or broker file, or add by hand.</p><div class="row"><button class="btn yel" data-go="more:import">Import a statement</button><button class="btn" data-act="addHolding">Add by hand</button></div></div>
+      <div class="card"><h3>3. Goals</h3><p class="muted">A target and a date. See if you're on track.</p><button class="btn" data-act="addGoal">Add a goal</button></div>
+      <div class="card"><h3>Moving from the old version?</h3><p class="muted">Restore your old backup file.</p><button class="btn" data-go="more:backup">Restore a backup</button></div>`;
       return;
     }
     const snaps = Object.entries(S.snaps).filter(([k, v]) => C.isMonthKey(k) && (v.cur || base()) === base()).sort((a, b) => a[0] < b[0] ? -1 : 1);
@@ -158,9 +158,9 @@
     el.innerHTML = `
     <div class="hero"><div class="lbl">Net worth</div><div class="big">${esc(money(F.nw))}</div>
       <div class="sub">${chg != null ? `<span class="chg ${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '▲' : '▼'} ${esc(short(Math.abs(chg)))}${num(prev[1].nw) ? ` (${esc(pct(Math.abs(chg / num(prev[1].nw) * 100)))})` : ''}</span> since ${esc(keyLabel(prev[0]))} · ` : ''}${esc(short(F.A))} assets${F.D ? ` · ${esc(short(F.D))} owed` : ''}</div>
-      ${series.length > 1 ? `<svg id="homeChart" role="img" aria-label="Net worth by month"></svg><div class="tip" id="homeTip"></div>` : `<p class="sub" style="padding:8px 0 10px">Your net worth is saved every month by itself. The chart appears after your first full month.</p>`}
+      ${series.length > 1 ? `<svg id="homeChart" role="img" aria-label="Net worth by month"></svg><div class="tip" id="homeTip"></div>` : `<p class="sub" style="padding:8px 0 10px">Chart appears after your first month.</p>`}
     </div>
-    ${askLive ? `<div class="card next"><span class="lbl">Save typing</span><b>Get fund NAVs, gold and exchange rates automatically?</b><p>Only fund codes and currency names are sent to free public price services, never your amounts. You choose which ones.</p><div class="row" style="margin-top:10px"><button class="btn pri" data-go="more:live">Choose sources</button><button class="btn ghost" data-act="noLive">Not now</button></div></div>` : ''}
+    ${askLive ? `<div class="card next"><span class="lbl">Save typing</span><b>Get fund NAVs, gold and exchange rates automatically?</b><p>Your amounts are never sent.</p><div class="row" style="margin-top:10px"><button class="btn pri" data-go="more:live">Choose sources</button><button class="btn ghost" data-act="noLive">Not now</button></div></div>` : ''}
     ${ns ? `<div class="card next"><span class="lbl">Your next step</span><b>${esc(ns.title)}</b><p>${esc(ns.body)}</p></div>` : ''}
     <div class="tiles">
       <button class="tile" data-go="holdings"><span>Gain on what you put in</span><b class="${F.gain >= 0 ? '' : 'neg'}">${F.inv ? esc((F.gain >= 0 ? '+' : '') + short(F.gain)) : '—'}</b><i>${F.inv ? `${esc((F.gain >= 0 ? '+' : '') + pct(F.gainPct))} on ${esc(short(F.inv))}${F.approxInv ? ', approx.' : ''}` : 'Add amounts invested'}</i></button>
@@ -272,16 +272,16 @@
       <div class="g2">${sel('Type', 'kind', tn, h.kind)}${sel('Region', 'region', [...new Set([...C.REGIONS, C.regionOf(h)])], C.regionOf(h))}</div>
       <div data-asset><label>How is it valued?</label><div class="seg" role="radiogroup">${[['manual', 'I type it'], ['mf', 'Fund NAV'], ['stock', 'Stock price'], ['gold', 'Gold price']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>${t}</label>`).join('')}</div></div>
       <div data-mode="mf" class="pane" style="padding:0">
-        ${lv.mf ? `<label>Find the fund<input name="mfq" type="search" placeholder="e.g. Parag Parikh Flexi Cap Direct" autocomplete="off"></label><div class="results" id="mfRes"></div>` : '<p class="small">Turn on fund prices under More, Live prices to search by name. You can also type the AMFI scheme code.</p>'}
+        ${lv.mf ? `<label>Find the fund<input name="mfq" type="search" placeholder="e.g. Parag Parikh Flexi Cap Direct" autocomplete="off"></label><div class="results" id="mfRes"></div>` : '<p class="small">Turn on Live prices to search by name.</p>'}
         <div class="g2">${field('AMFI scheme code', 'code', h.link && h.link.src === 'mf' ? h.link.code : '', 'text', 'inputmode="numeric" autocomplete="off"')}${field('Units you hold', 'units_mf', mode === 'mf' ? h.units : '', 'number', 'min="0"')}</div></div>
-      <div data-mode="stock" class="g2">${field('Symbol', 'sym', h.link && h.link.src === 'stock' ? h.link.sym : '', 'text', 'placeholder="e.g. RELIANCE.BSE" autocapitalize="characters" autocomplete="off"')}${field('Quantity', 'units_stock', mode === 'stock' ? h.units : '', 'number', 'min="0"')}<p class="small" style="grid-column:1/-1">Alpha Vantage prices Indian shares with a .BSE ending, such as TCS.BSE. US shares need no ending.</p></div>
-      <div data-mode="gold" class="g2">${field('Grams', 'units_gold', mode === 'gold' ? h.units : '', 'number', 'min="0"')}${sel('Purity', 'carat', [['24', '24 carat (99.9%)'], ['22', '22 carat (91.6%)'], ['18', '18 carat (75%)']], String(h.link && h.link.carat || 24))}<p class="small" style="grid-column:1/-1">For gold ETFs and gold funds, use Fund NAV or Stock price instead.</p></div>
+      <div data-mode="stock" class="g2">${field('Symbol', 'sym', h.link && h.link.src === 'stock' ? h.link.sym : '', 'text', 'placeholder="e.g. RELIANCE.BSE" autocapitalize="characters" autocomplete="off"')}${field('Quantity', 'units_stock', mode === 'stock' ? h.units : '', 'number', 'min="0"')}<p class="small" style="grid-column:1/-1">Indian shares end in .BSE, e.g. TCS.BSE</p></div>
+      <div data-mode="gold" class="g2">${field('Grams', 'units_gold', mode === 'gold' ? h.units : '', 'number', 'min="0"')}${sel('Purity', 'carat', [['24', '24 carat (99.9%)'], ['22', '22 carat (91.6%)'], ['18', '18 carat (75%)']], String(h.link && h.link.carat || 24))}<p class="small" style="grid-column:1/-1">Gold ETFs and funds: use Fund or Stock.</p></div>
       <div class="g2">${sel('Currency', 'cur', curs, h.cur || base())}${field('Platform or app', 'platform', h.platform, 'text', 'autocomplete="off"')}</div>
       <div class="g2">${field(C.groupOf(h.kind, S.cfg) === 'Debt' ? 'Amount owed now' : 'Value now', 'value', h.value, 'number', 'min="0"')}<span data-asset>${field('Total you put in', 'invested', h.invested === 0 ? '' : h.invested, 'number', 'min="0" placeholder="Leave blank if unknown"')}</span></div>
       <div data-fx>${field('What it cost you in ' + base() + ' (optional)', 'investedBase', h.investedBase, 'number', 'min="0" placeholder="Makes the gain include currency moves"')}</div>
       <div class="g2">${field(C.groupOf(h.kind, S.cfg) === 'Debt' ? 'EMI each month' : 'Monthly amount (SIP, RD…)', 'monthly', h.monthly, 'number', 'min="0"')}${field(C.groupOf(h.kind, S.cfg) === 'Debt' ? 'Interest rate (% a year)' : 'Expected return (% a year)', 'rate', h.rate, 'number', `placeholder="e.g. ${RATE_HINT[C.groupOf(h.kind, S.cfg)] || 8}"`)}</div>
       ${field('Last monthly payment (blank = ongoing)', 'ends', C.endsOf(h), 'month')}
-      <div data-asset>${cb('Counts in my net worth (untick money kept for someone else)', 'mine', h.mine !== false)}${cb('Paid from my take-home pay (untick salary deductions like EPF)', 'fromPay', h.fromPay !== false)}${cb('Part of my emergency fund', 'ef', h.ef)}</div>
+      <div data-asset>${cb('Counts in my net worth', 'mine', h.mine !== false)}${cb('Paid from my take-home pay', 'fromPay', h.fromPay !== false)}${cb('Part of my emergency fund', 'ef', h.ef)}</div>
       <label>Notes<textarea name="notes" rows="2">${esc(h.notes)}</textarea></label>`,
       `<button class="btn pri" value="ok">Save</button><button class="btn" type="button" data-close>Cancel</button>`, () => {
         const f = sf.elements, name = f.name.value.trim();
@@ -340,8 +340,8 @@
   function updateValues() {
     const all = hs().sort((a, b) => (a.debt - b.debt) || (b.bv - a.bv)), manual = all.filter(h => !h.link), linked = all.filter(h => h.link);
     const rates = live().fx ? [] : [...new Set(all.map(h => h.cur).filter(c => c !== base()))];
-    openSheet('Update values', `<p class="small" style="margin:0">Open each app and type today's value. If a value hasn't changed, tick "Still right" so it stops showing as old. Rows you leave alone keep their old date.</p>
-      ${linked.length ? `<p class="small" style="margin:0">${linked.length} holding${linked.length > 1 ? 's are' : ' is'} priced automatically and not listed here.</p>` : ''}
+    openSheet('Update values', `<p class="small" style="margin:0">Type today's values. Tick "Still right" if unchanged.</p>
+      ${linked.length ? `<p class="small" style="margin:0">${linked.length} auto-priced, not shown.</p>` : ''}
       ${manual.map(h => `<div class="uv"><label style="color:var(--ink)" for="u_${esc(h.id)}">${esc(h.name)}<span class="small">${h.debt ? 'Owed · ' : ''}${esc(h.cur)}${h.updated ? ' · ' + esc(dateLabel(h.updated)) : ''}</span></label><input id="u_${esc(h.id)}" name="u_${esc(h.id)}" type="number" inputmode="decimal" step="any" value="${esc(num(S.holdings[h.id].value))}">${cb('Still right', 'k_' + h.id, false)}</div>`).join('')}
       ${rates.map(c => `<div class="uv"><label style="color:var(--ink)" for="r_${esc(c)}">1 ${esc(c)} in ${esc(base())}</label><input id="r_${esc(c)}" name="r_${esc(c)}" type="number" inputmode="decimal" step="any" value="${esc((S.cfg.rates || {})[c] ?? '')}"></div>`).join('')}
       ${manual.length ? '' : '<p class="muted">Nothing to update by hand.</p>'}`,
@@ -365,7 +365,7 @@
     const card = g => {
       const p = C.goalPlan(g, H, ctx), etaTxt = p.eta < 0 ? 'Not within 50 years' : p.eta === 0 ? 'Reached' : simLabel(p.eta);
       let v, pill;
-      if (!p.linked) { v = `<div class="verdict bad">Nothing funds this goal yet. Edit it and choose the holdings that pay for it.</div>`; pill = ['bad', 'Not funded']; }
+      if (!p.linked) { v = `<div class="verdict bad">No holdings fund this goal yet.</div>`; pill = ['bad', 'Not funded']; }
       else if (p.eta === 0) { v = `<div class="verdict ok">Reached. Time to set the next one.</div>`; pill = ['ok', 'Reached']; }
       else if (p.passed) { v = `<div class="verdict bad">The deadline has passed. Pick a new date.</div>`; pill = ['bad', 'Past date']; }
       else if (!g.by) { v = `<div class="verdict ${p.eta < 0 ? 'bad' : ''}">At today's pace you get there ${p.eta < 0 ? 'not within 50 years' : 'around ' + esc(etaTxt)}. Give it a deadline to know if that's soon enough.</div>`; pill = ['', 'No deadline']; }
@@ -382,8 +382,8 @@
         <div class="between" style="margin-top:10px"><span class="small">${g.allMine ? 'Funded by your whole net worth' : esc(p.parts.map(h => `${h.name} ${Math.round(h.share * 100)}%`).join(', '))}</span><button class="btn sm" data-goal="${esc(g.id)}">Edit</button></div></article>`;
     };
     el.innerHTML = (over.length ? `<div class="card" style="border-left:5px solid var(--bad)"><h3>Some holdings are promised twice</h3><p class="small" style="margin:0">${over.map(([id, p]) => `${esc(S.holdings[id].name)}: ${Math.round(p)}%`).join(', ')}. Lower the shares in your goals so the total is 100% or less, or these goals look better funded than they are.</p></div>` : '')
-      + (gs.length ? `<div class="cols">${gs.map(card).join('')}</div>` : `<div class="empty">No goals yet. A goal with a date tells you whether today's savings are enough.<br><br><button class="btn pri" data-act="addGoal">Add a goal</button></div>`)
-      + `<p class="small">Each goal runs your monthly amounts forward at each holding's expected return. Expected returns are your own assumptions, not promises.</p><button class="fab" data-act="addGoal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Goal</button>`;
+      + (gs.length ? `<div class="cols">${gs.map(card).join('')}</div>` : `<div class="empty">No goals yet.<br><br><button class="btn pri" data-act="addGoal">Add a goal</button></div>`)
+      + `<button class="fab" data-act="addGoal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Goal</button>`;
   }
   function editGoal(id) {
     const old = id ? S.goals[id] : null;
@@ -397,7 +397,7 @@
       <fieldset><legend>Paid for by</legend>
         <div class="seg"><label><input type="radio" name="fund" value="some" ${g.allMine ? '' : 'checked'}>Chosen holdings</label><label><input type="radio" name="fund" value="all" ${g.allMine ? 'checked' : ''}>Whole net worth</label></div>
         <div id="allocBox">${assets.length ? assets.map(h => { const free = Math.max(0, 100 - (use[h.id] || 0)); return `<div class="al"><label class="cb" for="a_${esc(h.id)}" style="min-height:0">${esc(h.name)}<span class="small" style="display:block">${esc(short(h.bv))} · ${Math.round(free)}% free</span></label><input id="a_${esc(h.id)}" name="a_${esc(h.id)}" type="number" inputmode="decimal" min="0" max="100" step="1" placeholder="0%" value="${al[h.id] ? esc(Math.round(al[h.id] * 100) / 100) : ''}"></div>`; }).join('') + '<p class="small" style="margin:0">Type the % of each holding set aside for this goal.</p>' : '<span class="small">Add holdings first.</span>'}</div>
-        <p class="small" id="allNote" style="margin:0">Uses everything you own minus loans. Good for a net worth or retirement number.</p>
+        <p class="small" id="allNote" style="margin:0">Everything you own minus loans.</p>
       </fieldset>
       <fieldset><legend>One-time money you expect (optional)</legend><div class="g2">${field('Amount', 'lumpAmt', g.lumpAmt, 'number', 'min="0"')}${field('Expected in', 'lumpMonth', g.lumpMonth, 'month')}</div>${field('What it is', 'lumpLabel', g.lumpLabel, 'text', 'placeholder="e.g. bonus, maturing FD"')}</fieldset>`,
       `<button class="btn pri" value="ok">Save</button><button class="btn" type="button" data-close>Cancel</button>${id ? '<button class="btn danger" value="del">Delete</button>' : ''}`, v => {
@@ -428,7 +428,7 @@
       <div class="tip" id="projTip" aria-live="polite"></div><svg class="chart" id="projChart" role="img" aria-label="Net worth projection"></svg>
       <div class="ctl"><label>Extra each month<input id="pExtra" type="number" inputmode="decimal" min="0" step="500" value="${esc(UI.extra || '')}" placeholder="0"></label><label>Yearly step-up %<input id="pStep" type="number" inputmode="decimal" min="0" max="50" step="1" value="${esc(UI.step || '')}" placeholder="0"></label></div>
       ${cb("Show in today's money", 'pReal', UI.real, 'id="pReal"')}${cb('Keep saving a loan\'s EMI once it is cleared', 'pRedir', UI.redirect !== false, 'id="pRedir"')}
-      <p class="small" style="margin:4px 0 0">Solid line: your plan at each holding's expected return. Dashed: the same money with no growth. Equity can fall 30% or more in a bad year; this line does not.</p></div>
+      <p class="small" style="margin:4px 0 0">Dashed: no growth. Real returns swing year to year.</p></div>
       <div class="cols"><div class="card" id="miles"></div><div class="card" id="loans"></div></div>`;
     $('#hz').addEventListener('click', e => { const b = e.target.closest('[data-hz]'); if (!b) return; UI.hz = +b.dataset.hz; saveUI(); $$('#hz .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderPlan(); });
     const keep = () => { UI.extra = $('#pExtra').value; UI.step = $('#pStep').value; UI.real = $('#pReal').checked; UI.redirect = $('#pRedir').checked; saveUI(); renderPlan(); };
@@ -449,8 +449,7 @@
     const ms = [1e6, 2.5e6, 5e6, 1e7, 2e7, 5e7, 1e8].map(x => base() === 'INR' ? x : x / 100).filter(x => x > F.nw).slice(0, 3);
     const fi = ess * 12 * 25;
     $('#miles').innerHTML = `<h3>Milestones</h3>${mine.length ? `<div class="ms">${ms.map(x => { const m = first(x); return `<span>${esc(short(x))} net worth</span><b>${m < 0 ? 'Not within 50 years' : esc(simLabel(m))}</b>`; }).join('')}
-      ${fi ? (() => { const m = first(fi, true); return `<span>Financial independence: 25 years of essentials, ${esc(short(fi))} in today's money</span><b>${m < 0 ? 'Not within 50 years' : esc(simLabel(m))}</b>`; })() : '<span>Set your essentials to see your financial independence number</span><b></b>'}</div>` : '<p class="muted">Add holdings to see milestones.</p>'}
-      <p class="small" style="margin:10px 0 0">The 25 times rule assumes you could live on 4% of your money a year. Treat it as a rough guide.</p>`;
+      ${fi ? (() => { const m = first(fi, true); return `<span>Financial independence (${esc(short(fi))})</span><b>${m < 0 ? 'Not within 50 years' : esc(simLabel(m))}</b>`; })() : '<span>Set essentials to see financial independence</span><b></b>'}</div>` : '<p class="muted">Add holdings to see milestones.</p>'}`;
     if ($('#loans').contains(document.activeElement)) return;
     const loans = F.debts.filter(h => h.bv > 0);
     $('#loans').innerHTML = `<h3>Loans</h3>` + (loans.length ? loans.map(h => {
@@ -458,7 +457,7 @@
       return `<div class="loan" style="margin-bottom:14px"><div class="between"><b>${esc(h.name)}</b><span class="small">${esc(pct(num(h.rate)))} · EMI ${esc(money(num(h.monthly), h.cur))}</span></div>
         <div class="kv"><div>Owed<b>${esc(short(h.bv))}</b></div><div>Cleared<b>${a.months < 0 ? 'Never' : esc(simLabel(a.months))}</b></div><div>Interest left<b>${a.months < 0 ? '—' : esc(short(a.interest * h.fx))}</b></div></div>
         <label>Pay extra each month<input type="number" inputmode="decimal" min="0" step="1000" data-pre="${esc(h.id)}" placeholder="0"></label><p class="small" id="pre_${esc(h.id)}" style="margin:6px 0 0">Try an amount to see what it saves.</p></div>`;
-    }).join('') : '<p class="muted">No loans. Keep it that way, except for a home loan you can comfortably afford.</p>');
+    }).join('') : '<p class="muted">No loans.</p>');
   }
   function loanResult(id) {
     const h = S.holdings[id], inp = $(`[data-pre="${CSS.escape(id)}"]`), out = $('#pre_' + CSS.escape(id)); if (!h || !inp || !out) return;
@@ -475,19 +474,18 @@
     const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     el.innerHTML = `<div class="card menu">
-      ${isStandalone ? '' : sec('install', 'Install on your phone', 'Opens full screen and works offline', `<div id="installBox"><p class="muted">${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In Chrome, open the ⋮ menu and tap <b>Install app</b> or <b>Add to Home screen</b>.'}</p></div><p class="small">Install it from the hosted link, not from a downloaded file. Your data stays on the phone either way.</p>`)}
+      ${isStandalone ? '' : sec('install', 'Install on your phone', 'Opens full screen and works offline', `<div id="installBox"><p class="muted">${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In Chrome, open the ⋮ menu and tap <b>Install app</b> or <b>Add to Home screen</b>.'}</p></div>`)}
       ${sec('import', 'Import statements', 'CAS, broker holdings, bank statement', `
-        <div><h3>Mutual funds: CAS statement (PDF)</h3><p class="small">Get the "Detailed" consolidated statement from <b>camsonline.com</b>, <b>kfintech.com</b> or <b>mfcentral.com</b>. It is emailed as a PDF locked with a password you choose (often your PAN). The file is read on this phone and never uploaded.</p><label class="btn">Choose CAS PDF<input type="file" id="casFile" accept="application/pdf,.pdf" hidden></label></div>
+        <div><h3>Mutual funds: CAS statement (PDF)</h3><p class="small">Detailed CAS from CAMS, KFintech or MF Central. Read on this phone only.</p><label class="btn">Choose CAS PDF<input type="file" id="casFile" accept="application/pdf,.pdf" hidden></label></div>
         <div class="hr"></div>
-        <div><h3>Shares and funds: holdings CSV</h3><p class="small">From Zerodha Console, Groww, Kuvera or most brokers: export holdings as CSV.</p><label class="btn">Choose holdings CSV<input type="file" id="holdFile" accept=".csv,text/csv,text/plain" hidden></label></div>
+        <div><h3>Shares and funds: holdings CSV</h3><p class="small">Zerodha, Groww, Kuvera and most brokers.</p><label class="btn">Choose holdings CSV<input type="file" id="holdFile" accept=".csv,text/csv,text/plain" hidden></label></div>
         <div class="hr"></div>
-        <div><h3>Bank statement CSV</h3><p class="small">Sets your account balance and suggests your take-home pay and monthly spending from real numbers.</p><label class="btn">Choose bank CSV<input type="file" id="bankFile" accept=".csv,text/csv,text/plain" hidden></label></div>
-        <p class="small">Automatic bank and demat linking (the Account Aggregator system) needs an RBI licence that a personal app can't get. Importing these files gets you most of the way.</p>`)}
+        <div><h3>Bank statement CSV</h3><p class="small">Sets your balance and suggests pay and spending.</p><label class="btn">Choose bank CSV<input type="file" id="bankFile" accept=".csv,text/csv,text/plain" hidden></label></div>`)}
       ${sec('live', 'Live prices', 'Fund NAVs, gold, exchange rates, stocks', `<form id="liveForm" class="pane" style="padding:0">
-        <p class="small">Each service below sees only what it needs (a fund code, a symbol or a currency) and your IP address, like any website you visit. None of them sees your amounts. Nothing is sent until you turn it on.</p>
+        <p class="small">Only codes and symbols are sent, never amounts.</p>
         ${Object.entries(P.SOURCES).map(([k, s]) => `<label class="cb"><input type="checkbox" name="live_${k}"> <span><b>${esc(s.what[0].toUpperCase() + s.what.slice(1))}</b><span class="small" style="display:block">From <a href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>. Sees ${esc(s.sees)}.</span></span></label>`).join('')}
         <div class="g2"><label>Alpha Vantage key (free)<input name="avKey" type="password" autocomplete="off" spellcheck="false" placeholder="Only for stock prices"></label><label>Gold premium over world price %<input name="goldPremium" type="number" inputmode="decimal" step="0.1" min="0"></label></div>
-        <p class="small">Get a free key at alphavantage.co (25 lookups a day). It stays on this device and is never put in backups or sync. Indian gold costs more than the world price because of import duty; the premium adds that back.</p>
+        <p class="small">Free key at alphavantage.co. Kept on this device only.</p>
         <div class="row"><button class="btn pri">Save</button><button class="btn" type="button" data-act="refreshForce">Refresh now</button></div>
         <p class="small" id="liveState"></p>
         <p class="small"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a> · Gold price from <a href="https://xaus.com" target="_blank" rel="noopener noreferrer">xaus.com</a> · NAVs via MFapi.in from AMFI.</p></form>`)}
@@ -495,29 +493,28 @@
         <div class="g2"><label>Main currency<select name="base" id="baseSel"></select></label><label>Monthly take-home pay<input name="income" type="number" inputmode="decimal" min="0"></label>
         <label>Monthly essentials<input name="essentials" type="number" inputmode="decimal" min="0"></label><label>Emergency cover target (months)<input name="coverTarget" type="number" inputmode="numeric" step="1" min="1"></label>
         <label>Inflation (% a year)<input name="inflation" type="number" inputmode="decimal" step="0.1" min="0"></label></div>
-        <p class="small">Essentials are what you must pay every month even if income stops: rent, EMIs, bills, insurance, school fees.</p>
+        <p class="small">Essentials: rent, EMIs, bills, insurance, fees.</p>
         <div id="fxBox"></div>
-        <details><summary style="min-height:44px">Asset types</summary><div style="display:grid;gap:8px"><div id="typeList" style="display:grid;gap:8px"></div><button type="button" class="btn sm" id="addType">Add type</button><span class="small">The class decides how a type is counted. Types in the Debt class subtract from your net worth.</span></div></details>
+        <details><summary style="min-height:44px">Asset types</summary><div style="display:grid;gap:8px"><div id="typeList" style="display:grid;gap:8px"></div><button type="button" class="btn sm" id="addType">Add type</button><span class="small">Debt types subtract from net worth.</span></div></details>
         <div><button class="btn pri">Save</button></div></form>`)}
-      ${sec('lock', 'App lock', 'Passphrase, PIN or fingerprint', `<div id="lockBox"></div>`)}
+      ${sec('lock', 'App lock', 'PIN or fingerprint', `<div id="lockBox"></div>`)}
       ${sec('sync', 'Sync between devices', 'Through your own private GitHub repository', `<form id="syncForm" class="pane" style="padding:0" autocomplete="off">
-        <p class="small">Your data is saved on this device. To see it on your phone and laptop, the app keeps a copy in a <b>private</b> GitHub repository of your own. Set it up once on each device with the same details.</p>
+        <p class="small">Use a <b>private</b> repo, never this app's own. Same details on each device.</p>
         <p>Status: <b id="syncState">Off</b></p>
         <div class="g2"><label>Private repository (owner/name)<input name="repo" placeholder="yourname/wealth-data" spellcheck="false" autocapitalize="off"></label><label>File name<input name="path" placeholder="wealth-data.json" spellcheck="false" autocapitalize="off"></label></div>
         <label>GitHub access token<input name="token" type="password" placeholder="github_pat_…" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
         <label>Encryption passphrase (recommended)<input name="pass" type="password" placeholder="Same on every device" spellcheck="false" autocapitalize="off" autocomplete="new-password"></label>
-        <p class="small">With a passphrase, GitHub only ever stores scrambled data, and so does its history of old versions. Without it, every past version of your numbers stays readable in that repository. If you forget the passphrase, the synced copy can't be opened, so keep a backup too. Use a fine-grained token limited to that one repository with only "Contents: Read and write".</p>
+        <p class="small">Token: fine-grained, that repo only, Contents read and write.</p>
         <div class="row"><button class="btn pri">Save and sync</button><button type="button" class="btn" data-act="syncNow">Sync now</button><button type="button" class="btn danger" data-act="syncOff">Turn off here</button></div></form>`)}
       ${sec('backup', 'Backup and export', 'File backup, restore, Excel', `
-        <p class="small">Keep a backup somewhere safe, even with sync on. Restoring merges by item: anything with the same id is replaced, nothing else is deleted. Backups from the old version work too.</p>
-        <label>Passphrase for the backup file (optional)<input id="bPass" type="password" autocomplete="new-password" placeholder="Leave blank for a plain file"></label>
+                <label>Passphrase for the backup file (optional)<input id="bPass" type="password" autocomplete="new-password" placeholder="Leave blank for a plain file"></label>
         <div class="row"><button class="btn" data-act="dlBackup">Download backup</button><button class="btn" data-act="copyBackup">Copy as text</button><label class="btn">Restore from file<input id="fileB" type="file" accept=".json,application/json,text/plain" hidden></label></div>
         <textarea id="impT" placeholder="Or paste a backup here" aria-label="Backup to restore"></textarea>
         <div class="row"><button class="btn" data-act="restore">Restore pasted backup</button><span class="small" id="impN"></span></div>
         <div class="hr"></div><div class="row"><button class="btn sm" data-act="csvH">Holdings CSV</button><button class="btn sm" data-act="csvS">History CSV</button></div>`)}
       ${sec('history', 'Monthly history', 'Net worth recorded each month', `<div id="histBox"></div>`)}
       ${sec('look', 'Appearance', 'Theme', `<div class="seg" id="themeSeg">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<label><input type="radio" name="theme" value="${v}">${t}</label>`).join('')}</div>`)}
-      ${sec('about', 'About and privacy', 'Where your data lives', `<p class="small">Your data lives in this browser's storage on this device. Nothing is sent anywhere unless you turn on sync (your own GitHub repository) or live prices (only codes and symbols, never amounts). There are no accounts, ads or trackers, and no fonts or scripts from other sites.</p><p class="small">Clearing this site's data in the browser deletes it, so keep sync on or a backup. Anyone who can unlock this phone and open the app can see your numbers; the eye button only hides them from people looking over your shoulder.</p><p class="small">For personal tracking only. Not investment advice.</p>`)}
+      ${sec('about', 'About and privacy', 'Where your data lives', `<p class="small">Data stays on this device. No accounts, ads or trackers. Clearing browser data erases it, so keep a backup.</p><p class="small">Not investment advice.</p>`)}
     </div>`;
     wireMore();
   }
@@ -663,7 +660,7 @@
     doc.destroy(); return lines;
   }
   function importCAS(file) {
-    const ask = msg => openSheet('Open your CAS', `<p class="small">${esc(msg || 'Enter the password you set when you requested the statement. It is often your PAN in capital letters.')}</p><label>PDF password<input name="pw" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><p class="small">The password and the file stay on this phone.</p>`,
+    const ask = msg => openSheet('Open your CAS', `<p class="small">${esc(msg || 'Usually your PAN in capitals.')}</p><label>PDF password<input name="pw" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
       `<button class="btn pri" value="ok">Open</button><button class="btn" type="button" data-close>Cancel</button>`, async () => {
         const pw = sf.elements.pw.value; sf.querySelector('.sb').insertAdjacentHTML('beforeend', '<p class="small" id="casWait">Reading the statement…</p>');
         let lines;
@@ -683,7 +680,7 @@
     const rows = r.schemes.filter(s => s.units > 0 || s.value > 0);
     openSheet('Review your CAS', `<p class="small">${rows.length} fund${rows.length === 1 ? '' : 's'} with units${r.period ? `, statement from ${esc(r.period.from)} to ${esc(r.period.to)}` : ''}. Untick any you don't want.${r.schemes.length > rows.length ? ` ${r.schemes.length - rows.length} fully redeemed fund${r.schemes.length - rows.length > 1 ? 's are' : ' is'} skipped.` : ''}</p>
       <table class="imp">${rows.map((s, i) => { const ex = findExisting(s); return `<tr><td><label class="cb" style="align-items:flex-start;min-height:0"><input type="checkbox" name="s_${i}" checked><span>${esc(s.name)}<span class="small" style="display:block">${esc(s.amc)} · Folio ${esc(s.folio)} · ${ex ? 'updates existing' : 'new'}${s.unitsCheck != null ? ' · units don\'t add up, check it' : ''}</span></span></label></td><td class="n">${esc(money(num(s.value)))}<br><span class="small">${esc(+num(s.units).toFixed(3))} units</span></td></tr>`; }).join('')}</table>
-      ${live().mf ? cb('Link each fund to its daily NAV (looks up fund codes on MFapi.in by name)', 'link', true) : '<p class="small">Turn on fund prices under Live prices to keep these values updating by themselves.</p>'}
+      ${live().mf ? cb('Link each fund to its daily NAV (looks up fund codes on MFapi.in by name)', 'link', true) : ''}
       <p class="small" id="casMsg"></p>`,
       `<button class="btn pri" value="ok">Import</button><button class="btn" type="button" data-close>Cancel</button>`, async () => {
         const f = sf.elements, pick = rows.filter((s, i) => f['s_' + i].checked), doLink = f.link && f.link.checked, msg = $('#casMsg');
@@ -707,7 +704,7 @@
   }
   function importHoldingsCSV(text) {
     let rows; try { rows = I.holdingsCSV(text); } catch (e) { return toast(e.message); }
-    openSheet('Review holdings', `<p class="small">${rows.length} holding${rows.length === 1 ? '' : 's'} found. Untick any you don't want. Shares are linked to Alpha Vantage with a .BSE ending; check symbols that differ between NSE and BSE.</p>
+    openSheet('Review holdings', `<p class="small">${rows.length} holding${rows.length === 1 ? '' : 's'} found. Untick any to skip.</p>
       <table class="imp">${rows.map((x, i) => `<tr><td><label class="cb" style="align-items:flex-start;min-height:0"><input type="checkbox" name="r_${i}" checked><span>${esc(x.name)}<span class="small" style="display:block">${esc(+x.qty.toFixed(4))} × ${x.price != null ? esc(money(x.price)) : '?'} · ${findExisting(x) ? 'updates existing' : 'new'}</span></span></label></td><td class="n">${x.value != null ? esc(money(x.value)) : '—'}</td></tr>`).join('')}</table>
       ${field('Platform', 'plat', '', 'text', 'placeholder="e.g. Zerodha"')}`,
       `<button class="btn pri" value="ok">Import</button><button class="btn" type="button" data-close>Cancel</button>`, () => {
@@ -731,7 +728,7 @@
       <div class="facts"><span>${b.incomeIsSalary ? 'Salary per month' : 'Money in per month'}</span><b>${esc(money(b.income))}</b><span>Money out per month</span><b>${esc(money(b.spend))}</b>${b.balance != null ? `<span>Balance on ${esc(b.to)}</span><b>${esc(money(b.balance))}</b>` : ''}</div>
       ${b.income ? cb(`Set take-home pay to ${money(b.income)}`, 'setInc', b.incomeIsSalary) : ''}
       ${b.spend ? cb(`Set monthly essentials to ${money(b.spend)}`, 'setEss', false) : ''}
-      <p class="small">Money out includes SIPs, transfers to your own accounts and one-off spends, so your real essentials are usually lower. Adjust in Settings afterwards.</p>
+      <p class="small">Money out includes SIPs and transfers, so essentials are usually lower.</p>
       ${b.balance != null ? `${sel('Update this account\'s balance', 'acct', [['', 'Don\'t update a balance'], ['new', 'Add as a new account'], ...cash.map(h => [h.id, h.name])], cash[0] ? cash[0].id : 'new')}` : ''}`,
       `<button class="btn pri" value="ok">Apply</button><button class="btn" type="button" data-close>Cancel</button>`, () => {
         const f = sf.elements, c = { ...S.cfg }; let ch = false;
@@ -762,8 +759,10 @@
     else if (a === 'allChecks') { UI.allChecks = !UI.allChecks; saveUI(); renderHome(); }
     else if (a === 'noLive') put('cfg', 'main', { ...S.cfg, liveAsked: true });
     else if (a === 'lockNow') lockNow();
+    else if (a === 'setPin') showSetup(true);
+    else if (a === 'usePass') { t.hidden = true; $('#lockOnForm').hidden = false; $('#lockOnForm [name=p1]').focus(); }
     else if (a === 'bioOn') ST.addBio().then(() => { renderLockBox(); toast('Fingerprint or face unlock is on'); }, err => toast(err.name === 'NotAllowedError' ? 'Cancelled' : err.message));
-    else if (a === 'bioOff') { ST.removeBio(); renderLockBox(); toast('Fingerprint unlock is off. You can also delete the "Wealth app lock" passkey from your password manager.'); }
+    else if (a === 'bioOff') { ST.removeBio(); renderLockBox(); toast('Fingerprint unlock is off'); }
     else if (a === 'syncNow') { if (!Sync.on()) return toast('Set up sync first'); Sync.run(); }
     else if (a === 'syncOff') { if (!Sync.on()) return; Sync.saveCfg(null); Sync.err = ''; renderSyncState(); toast('Sync is off on this device. Your data is still here.'); }
     else if (a === 'dlBackup') { ST.backupText(S, $('#bPass').value).then(t => { download(`wealth-backup-${dstamp()}.json`, t, 'application/json'); ST.setMeta({ backup: Date.now() }); render(); toast('Backup downloaded'); }); }
@@ -803,33 +802,29 @@
     const box = $('#lockBox'); if (!box || box.contains(document.activeElement)) return;
     const info = ST.lockInfo();
     if (!info) {
-      box.innerHTML = `<p class="small">With the lock on, your holdings, goals, history, sync token and keys are stored encrypted on this phone, and the app asks for your PIN or passphrase when you open it.</p>
-        <form id="lockOnForm" class="pane" style="padding:0" autocomplete="off">
-        <div class="seg"><label><input type="radio" name="kind" value="pass" checked>Passphrase (recommended)</label><label><input type="radio" name="kind" value="pin">6-digit PIN</label></div>
-        <div class="g2"><label><span data-k>New passphrase</span><input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
-        <p class="small" id="kindNote">Use four or more random words, like "copper lantern river seven". That holds up even against someone who copies this browser's stored data off the phone. A PIN is quicker to type and stops someone who picks up your phone, but whoever copies the stored data could try all million PINs on a computer within minutes.</p>
-        <p class="small">If you forget it, the data on this phone can't be recovered. Make sure sync or a recent backup works first.</p>
-        <div><button class="btn pri">Turn on the lock</button></div></form>`;
+      box.innerHTML = `<p class="small">Off. Anyone with your phone can open the app.</p>
+        <div class="row"><button class="btn pri" data-act="setPin">Set a PIN</button><button class="btn" data-act="usePass">Use a passphrase</button></div>
+        <form id="lockOnForm" class="pane" style="padding:0" autocomplete="off" hidden>
+        <div class="g2"><label>New passphrase<input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
+        <p class="small">At least 12 characters. Can't be recovered if forgotten.</p>
+        <div><button class="btn pri">Turn on</button></div></form>`;
       const f = $('#lockOnForm');
-      f.addEventListener('change', e => { if (e.target.name !== 'kind') return; const pin = f.kind.value === 'pin'; ['p1', 'p2'].forEach(n => { f[n].inputMode = pin ? 'numeric' : 'text'; f[n].value = ''; }); $('[data-k]', f).textContent = pin ? 'New PIN' : 'New passphrase'; });
       f.onsubmit = async e => {
-        e.preventDefault(); const pin = f.kind.value === 'pin', a = f.p1.value, b = f.p2.value;
-        if (pin && !/^\d{6,12}$/.test(a)) return toast('Use 6 to 12 digits');
-        if (pin && /^(\d)\1+$|^(012345|123456|234567|345678|456789|987654|654321|000000|111111|121212|112233)/.test(a)) return toast('That PIN is too easy to guess');
-        if (!pin && a.trim().length < 12) return toast('Use at least 12 characters, ideally four random words');
-        if (a !== b) return toast('The two entries don\'t match');
+        e.preventDefault(); const a = f.p1.value;
+        if (a.trim().length < 12) return toast('Use at least 12 characters');
+        if (a !== f.p2.value) return toast('The two entries don\'t match');
         f.querySelector('button').disabled = true;
-        try { await ST.setupLock(a, pin ? 'pin' : 'pass'); document.documentElement.classList.remove('locked'); renderLockBox(); toast('App lock is on'); }
+        try { await ST.setupLock(a, 'pass'); localStorage.setItem('wt-lock-asked', '1'); renderLockBox(); toast('App lock is on'); }
         catch (err) { toast(err.message); f.querySelector('button').disabled = false; }
       };
       return;
     }
-    box.innerHTML = `<p class="small"><b style="color:var(--ink)">On.</b> Your data on this phone is encrypted and opens with your ${info.kind === 'pin' ? 'PIN' : 'passphrase'}${info.bio ? ' or your fingerprint or face' : ''}.${info.kind === 'pin' ? ' A PIN protects against someone holding the phone, not against someone who copies its stored data; switch to a passphrase if that worries you.' : ''}</p>
+    box.innerHTML = `<p class="small"><b style="color:var(--ink)">On.</b> Opens with your ${info.kind === 'pin' ? 'PIN' : 'passphrase'}${info.bio ? ' or fingerprint' : ''}.</p>
       <label>Lock again when I leave the app<select id="lockAfterSel">${AFTER.map(([v, t]) => `<option value="${v}" ${v === lockAfter() ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <div class="row"><button class="btn" data-act="lockNow">Lock now</button>${info.bio ? '<button class="btn" data-act="bioOff">Stop using fingerprint</button>' : '<button class="btn" data-act="bioOn" id="bioOnBtn" hidden>Use fingerprint or face too</button>'}</div>
       <details><summary style="min-height:44px">Change or turn off</summary><form id="lockChg" class="pane" style="padding:0" autocomplete="off">
         <label>Current ${info.kind === 'pin' ? 'PIN' : 'passphrase'}<input name="old" type="password" ${info.kind === 'pin' ? 'inputmode="numeric"' : ''} autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
-        <div class="seg"><label><input type="radio" name="kind" value="pass" ${info.kind === 'pass' ? 'checked' : ''}>Passphrase</label><label><input type="radio" name="kind" value="pin" ${info.kind === 'pin' ? 'checked' : ''}>PIN</label></div>
+        <div class="seg"><label><input type="radio" name="kind" value="pin" ${info.kind === 'pin' ? 'checked' : ''}>PIN</label><label><input type="radio" name="kind" value="pass" ${info.kind === 'pass' ? 'checked' : ''}>Passphrase</label></div>
         <div class="g2"><label>New one<input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
         <div class="row"><button class="btn pri" value="change">Change it</button><button class="btn danger" value="off">Turn the lock off</button></div></form></details>`;
     $('#lockAfterSel').onchange = e => { UI.lockAfter = +e.target.value; saveUI(); };
@@ -838,9 +833,10 @@
     f.onsubmit = async e => {
       e.preventDefault(); const v = e.submitter && e.submitter.value, pin = f.kind.value === 'pin', a = f.p1.value;
       try {
-        if (v === 'off') { await ST.removeLock(f.old.value); document.documentElement.classList.remove('locked'); toast('App lock is off. Your data is stored unencrypted on this phone again.'); }
+        if (v === 'off') { await ST.removeLock(f.old.value); document.documentElement.classList.remove('locked'); toast('App lock is off'); }
         else {
           if (pin && !/^\d{6,12}$/.test(a)) return toast('Use 6 to 12 digits');
+          if (pin && weakPin(a)) return toast('Too easy to guess');
           if (!pin && a.trim().length < 12) return toast('Use at least 12 characters');
           if (a !== f.p2.value) return toast('The two entries don\'t match');
           await ST.changePass(f.old.value, a, pin ? 'pin' : 'pass'); toast('Changed');
@@ -853,16 +849,17 @@
   function showLock(msg) {
     const info = ST.lockInfo(); if (!info) return;
     document.documentElement.classList.add('locked'); $('#lock').hidden = false; lockShownAt = Date.now();
-    const inp = $('#lockIn'); inp.value = ''; inp.inputMode = info.kind === 'pin' ? 'numeric' : 'text'; inp.classList.toggle('pass', info.kind !== 'pin');
+    const pin = info.kind === 'pin', inp = $('#lockIn'); inp.value = ''; inp.inputMode = 'text'; inp.classList.add('pass');
+    $('#lockForm').classList.toggle('pin', pin); lockDots();
     $('#lockHint').textContent = info.kind === 'pin' ? 'Enter your PIN' : 'Enter your passphrase';
     $('#lockMsg').textContent = msg || '';
     $('#lockBio').hidden = !info.bio;
-    setTimeout(() => inp.focus(), 50);
+    if (!pin) setTimeout(() => inp.focus(), 50);
     waitTick();
   }
   function waitTick() {
     const w = ST.waitLeft(), go = $('#lockGo');
-    go.disabled = w > 0;
+    go.disabled = w > 0; document.querySelectorAll('#lockPad button').forEach(b => { b.disabled = w > 0; });
     if (w > 0) { $('#lockMsg').textContent = `Too many wrong tries. Try again in ${Math.ceil(w / 1000)} seconds.`; setTimeout(waitTick, 1000); }
     else if (/Too many/.test($('#lockMsg').textContent)) $('#lockMsg').textContent = '';
   }
@@ -870,9 +867,9 @@
     const msg = $('#lockMsg');
     try { $('#lockGo').disabled = true; msg.textContent = 'Unlocking…'; await fn(); }
     catch (e) {
-      $('#lockIn').value = ''; $('#lockForm').classList.remove('shake'); void $('#lockForm').offsetWidth; $('#lockForm').classList.add('shake');
-      msg.textContent = e.message === 'wrong' ? `That isn't right.` : e.message === 'wait' ? '' : e.name === 'NotAllowedError' ? 'Cancelled. Use your PIN or passphrase.' : e.message;
-      $('#lockGo').disabled = false; waitTick(); $('#lockIn').focus(); return;
+      $('#lockIn').value = ''; lockDots(); $('#lockForm').classList.remove('shake'); void $('#lockForm').offsetWidth; $('#lockForm').classList.add('shake');
+      msg.textContent = e.message === 'wrong' ? `That isn't right.` : e.message === 'wait' ? '' : e.name === 'NotAllowedError' ? 'Cancelled' : e.message;
+      $('#lockGo').disabled = false; waitTick(); if (!$('#lockForm').classList.contains('pin')) $('#lockIn').focus(); return;
     }
     msg.textContent = ''; $('#lock').hidden = true; document.documentElement.classList.remove('locked');
     if (!began) begin(); else resume();
@@ -880,10 +877,67 @@
   $('#lockForm').onsubmit = e => { e.preventDefault(); const v = $('#lockIn').value; if (v) tryUnlock(() => ST.unlock(v)); };
   $('#lockIn').addEventListener('input', e => { const info = ST.lockInfo(); if (info && info.kind === 'pin' && info.len && e.target.value.length === info.len && !ST.waitLeft()) $('#lockForm').requestSubmit(); });
   $('#lockBio').onclick = () => tryUnlock(() => ST.unlockBio());
+  function lockDots() { const info = ST.lockInfo(), n = (info && info.len) || 6, v = $('#lockIn').value.length; $('#lockDots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join(''); }
+  function keypad(el, onKey) {
+    el.innerHTML = '123456789'.split('').map(d => `<button type="button" data-k="${d}">${d}</button>`).join('') + '<button type="button" class="k0" data-k="0">0</button><button type="button" class="del" data-k="del" aria-label="Delete">⌫</button>';
+    el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) onKey(b.dataset.k); });
+  }
+  keypad($('#lockPad'), k => {
+    if (ST.waitLeft() || $('#lockMsg').textContent === 'Unlocking…') return;
+    const inp = $('#lockIn'), info = ST.lockInfo(); if (!info) return;
+    if (k === 'del') inp.value = inp.value.slice(0, -1); else if (inp.value.length < (info.len || 12)) inp.value += k;
+    if ($('#lockMsg').textContent && k !== 'del') $('#lockMsg').textContent = '';
+    lockDots(); inp.dispatchEvent(new Event('input'));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'del' : null; if (!k) return;
+    if (!$('#lock').hidden && $('#lockForm').classList.contains('pin')) { e.preventDefault(); $(`#lockPad [data-k="${k}"]`).click(); }
+    else if (!$('#setup').hidden && !$('#suPad').hidden) { e.preventDefault(); $(`#suPad [data-k="${k}"]`).click(); }
+  });
+  const weakPin = p => /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || /^(\d\d)\1+$|^(\d\d\d)\1$/.test(p);
+
+  /* First-run PIN setup, also opened from More, App lock */
+  let SU = {};
+  function suDraw() {
+    const t = { pin: ['Create a 6-digit PIN', 'Keeps your data private on this phone'], confirm: ['Enter it again', 'To make sure it\'s right'], bio: ['Use fingerprint or face?', 'Unlock without typing your PIN'] }[SU.step];
+    $('#suTitle').textContent = t[0]; $('#suSub').textContent = t[1];
+    const bio = SU.step === 'bio';
+    $('#suDots').hidden = $('#suPad').hidden = bio; $('#suBio').hidden = !bio;
+    $('#suSkip').textContent = bio ? 'Not now' : SU.fromSettings ? 'Cancel' : 'Skip for now';
+    $('#suDots').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < SU.cur.length ? 'on' : ''}"></i>`).join('');
+  }
+  function showSetup(fromSettings) {
+    SU = { step: 'pin', first: '', cur: '', fromSettings: !!fromSettings };
+    $('#suMsg').textContent = ''; $('#setup').hidden = false; document.documentElement.classList.add('setup'); suDraw();
+  }
+  function suClose(msg) {
+    $('#setup').hidden = true; document.documentElement.classList.remove('setup');
+    localStorage.setItem('wt-lock-asked', '1'); renderLockBox(); if (msg) toast(msg);
+  }
+  function suShake(msg) { $('#suMsg').textContent = msg; const b = $('#suBox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+  keypad($('#suPad'), async k => {
+    if (SU.busy || SU.step === 'bio') return;
+    if (k === 'del') SU.cur = SU.cur.slice(0, -1); else if (SU.cur.length < 6) SU.cur += k;
+    if (k !== 'del') $('#suMsg').textContent = '';
+    suDraw(); if (SU.cur.length < 6) return;
+    SU.busy = true; await new Promise(r => setTimeout(r, 150)); SU.busy = false;
+    if (SU.step === 'pin') {
+      if (weakPin(SU.cur)) { SU.cur = ''; suDraw(); return suShake('Too easy to guess. Try another.'); }
+      SU.first = SU.cur; SU.cur = ''; SU.step = 'confirm'; return suDraw();
+    }
+    if (SU.cur !== SU.first) { SU = { ...SU, step: 'pin', first: '', cur: '' }; suDraw(); return suShake('Didn\'t match. Try again.'); }
+    SU.busy = true; $('#suMsg').textContent = 'Setting up…';
+    try { await ST.setupLock(SU.first, 'pin'); } catch (err) { SU = { ...SU, busy: false, step: 'pin', first: '', cur: '' }; suDraw(); return suShake(err.message); }
+    SU.busy = false; $('#suMsg').textContent = '';
+    if (await ST.bioAvailable()) { SU.step = 'bio'; suDraw(); } else suClose('PIN set');
+  });
+  $('#suSkip').onclick = () => suClose(SU.step === 'bio' ? 'PIN set' : '');
+  $('#suBioOn').onclick = () => ST.addBio().then(() => suClose('PIN and fingerprint set'), err => { $('#suMsg').textContent = err.name === 'NotAllowedError' ? 'Cancelled' : 'Not available on this phone'; });
   let wipeArm = false;
   $('#lockWipe').onclick = () => {
     if (!wipeArm) { wipeArm = true; $('#lockWipe').textContent = 'Tap again to erase everything on this phone'; setTimeout(() => { wipeArm = false; $('#lockWipe').textContent = 'Erase this app\'s data on this phone'; }, 8000); return; }
-    ['wt1', 'wt-sync', 'wt-keys', 'wt-lock', 'wt-lock-tries', 'wt-meta'].forEach(k => localStorage.removeItem(k)); location.reload();
+    ['wt1', 'wt-sync', 'wt-keys', 'wt-lock', 'wt-lock-tries', 'wt-meta', 'wt-lock-asked'].forEach(k => localStorage.removeItem(k)); location.reload();
   };
   async function lockNow() {
     if (!ST.lockOn() || ST.isLocked()) return;
@@ -938,7 +992,8 @@
   function start() {
     applyTheme();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
-    if (ST.lockOn()) showLock(); else { document.documentElement.classList.remove('locked'); begin(); }
+    if (ST.lockOn()) showLock();
+    else { document.documentElement.classList.remove('locked'); begin(); if (!localStorage.getItem('wt-lock-asked')) showSetup(false); }
   }
   start();
 })();

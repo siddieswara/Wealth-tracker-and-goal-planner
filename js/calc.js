@@ -341,11 +341,11 @@
     const cfg = state.cfg || CFG0, ess = num(cfg.essentials), ct = num(cfg.coverTarget) || 6;
     const efH = F.hs.filter(h => h.ef && !h.debt), efM = efH.reduce((a, h) => a + (activeIn(h, F.cur) ? h.bm : 0), 0);
     if (!F.hs.length) return null;
-    if (F.missingFx.length) return { title: 'Set your exchange rates', body: 'Holdings in another currency count as zero until you do. Turn on live rates in Settings.', go: 'settings' };
-    if (!efH.length) return { title: 'Mark your emergency fund', body: 'Edit the savings account you keep for emergencies and tick "Part of my emergency fund". If you have none, open one before you invest anywhere else.', go: 'holdings' };
-    if (!ess) return { title: 'Enter your monthly essentials', body: 'Rent, EMIs, bills and insurance you must pay even with no income. Without that number, nothing here can tell you how safe you are.', go: 'settings' };
+    if (F.missingFx.length) return { title: 'Set your exchange rates', body: 'Foreign holdings count as zero until you do.', go: 'settings' };
+    if (!efH.length) return { title: 'Mark your emergency fund', body: 'Tick "Part of my emergency fund" on that account.', go: 'holdings' };
+    if (!ess) return { title: 'Enter your monthly essentials', body: 'Rent, EMIs, bills and insurance.', go: 'settings' };
     const costly = F.debts.filter(h => num(h.rate) >= 12 && h.bv > 0).sort((a, b) => num(b.rate) - num(a.rate))[0];
-    if (costly && F.cover >= 1) return { title: `Pay down ${costly.name} first`, body: `It costs ${pct(num(costly.rate))} a year. Every extra payment there is a guaranteed return that no investment reliably beats.`, go: 'plan' };
+    if (costly && F.cover >= 1) return { title: `Pay down ${costly.name} first`, body: `It costs ${pct(num(costly.rate))} a year. Paying it off is a guaranteed return.`, go: 'plan' };
     for (const t of [1, 3, ct]) if (F.cover < t) {
       const need = ess * t - F.ef, m = sim(efH, 600, { cur: F.cur, skip: ctx.skip }).findIndex(x => x >= ess * t);
       return {
@@ -353,10 +353,10 @@
         body: `You have ${F.cover.toFixed(1)} months of cover. ${money(need)} more gets you to ${t} month${t > 1 ? 's' : ''}` + (efM ? (m > 0 ? `, ${label(m)} at this pace.` : '.') : '. With nothing going in each month, it never gets there.') + (t <= 3 ? ' Until then, this comes before any new investment.' : ''), go: 'holdings'
       };
     }
-    if (efM > 0) return { title: 'Your emergency fund is full. Redirect its monthly amount', body: `Move the ${money(efM)} a month into long-term investing, such as an index fund. Touch the fund itself only for real emergencies.`, go: 'holdings' };
+    if (efM > 0) return { title: 'Your emergency fund is full. Redirect its monthly amount', body: `Move the ${money(efM)} a month into long-term investing, such as an index fund.`, go: 'holdings' };
     const pend = (ctx.pending || []);
     if (pend.length) return { title: `${pend.length} payment${pend.length > 1 ? 's' : ''} still to make this month`, body: pend.map(h => h.name).join(', ') + '.', go: 'home' };
-    if (ctx.stale) return { title: 'Refresh your values', body: 'Some values are more than a month old. Refresh live prices and update the rest so the numbers stay honest.', go: 'holdings' };
+    if (ctx.stale) return { title: 'Refresh your values', body: 'Some values are over a month old.', go: 'holdings' };
     return { title: 'You\'re on plan this month', body: 'Nothing to do until next month. Don\'t tinker. Consistency is the whole game.' };
   }
 

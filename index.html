@@ -51,12 +51,26 @@
     <img src="icon.svg" alt="" width="56" height="56">
     <h1>Wealth is locked</h1>
     <p id="lockHint">Enter your PIN</p>
+    <div class="dots" id="lockDots" aria-hidden="true"></div>
     <input id="lockIn" type="password" aria-label="PIN or passphrase" autocomplete="current-password" spellcheck="false" autocapitalize="off" enterkeyhint="go">
     <p id="lockMsg" role="alert"></p>
+    <div class="pad" id="lockPad"></div>
     <button type="submit" class="btn pri" id="lockGo">Unlock</button>
     <button type="button" class="btn" id="lockBio" hidden>Use fingerprint or face</button>
-    <details><summary>Forgot it?</summary><p class="small">Your data on this phone is encrypted with it, so it can't be recovered here. You can clear this app's data and start again, then restore from your sync or a backup.</p><button type="button" class="btn danger sm" id="lockWipe">Erase this app's data on this phone</button></details>
+    <details><summary>Forgot it?</summary><p class="small">It can't be recovered. Erase and restore from sync or a backup.</p><button type="button" class="btn danger sm" id="lockWipe">Erase this app's data</button></details>
   </form>
+</div>
+<div id="setup" hidden>
+  <div id="suBox">
+    <img src="icon.svg" alt="" width="56" height="56">
+    <h1 id="suTitle">Create a 6-digit PIN</h1>
+    <p id="suSub">Keeps your data private on this phone</p>
+    <div class="dots" id="suDots" aria-hidden="true"></div>
+    <p id="suMsg" role="alert"></p>
+    <div class="pad" id="suPad"></div>
+    <div id="suBio" hidden><button type="button" class="btn pri" id="suBioOn">Turn on</button></div>
+    <button type="button" class="btn ghost" id="suSkip">Skip for now</button>
+  </div>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle"><form id="sheetForm" method="dialog" novalidate></form></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>

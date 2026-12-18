@@ -241,15 +241,28 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 
 /* app lock */
 html.locked #app,html.locked #toast,html.locked #sheet{display:none!important}
-#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left)) calc(24px + var(--safe-b))}
-#lockForm{width:100%;max-width:340px;display:grid;gap:12px;text-align:center;justify-items:center}
-#lockForm h1{font-size:22px;margin:8px 0 0}
-#lockForm p{margin:0;color:var(--sl)}
+#lock,#setup{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left)) calc(24px + var(--safe-b))}
+#lockForm,#suBox{width:100%;max-width:340px;display:grid;gap:12px;text-align:center;justify-items:center}
+#lockForm h1,#suBox h1{font-size:22px;margin:8px 0 0}
+#lockForm p,#suBox p{margin:0;color:var(--sl)}
 #lockIn{width:100%;font-size:24px;text-align:center;letter-spacing:.3em;padding:14px;border-radius:14px}
 #lockIn.pass{letter-spacing:normal;font-size:18px}
-#lockMsg{min-height:1.4em;color:var(--bad)!important;font-weight:600}
-#lockForm .btn{width:100%;justify-content:center}
+#lockMsg,#suMsg{min-height:1.4em;color:var(--bad)!important;font-weight:600}
+#lockForm .btn,#suBox .btn{width:100%;justify-content:center}
 #lockForm details{margin-top:12px;text-align:center}
 #lockForm summary{cursor:pointer;color:var(--sl);min-height:44px;display:flex;align-items:center;justify-content:center}
-#lockForm.shake{animation:shake .35s}
+#lockForm.shake,#suBox.shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+html.setup #app,html.setup #toast{visibility:hidden}
+.dots{display:flex;gap:16px;justify-content:center;margin:10px 0 2px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);transition:background .1s}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 26px;justify-content:center;margin:6px 0}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-family:inherit;font-size:28px;font-weight:500;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pad button:active{background:var(--ln)}
+.pad button.k0{grid-column:2}
+.pad button.del{background:none;font-size:22px}
+.pad button:disabled{opacity:.4}
+#lockForm.pin #lockIn,#lockForm.pin #lockGo{display:none}
+#lockForm:not(.pin) #lockPad,#lockForm:not(.pin) #lockDots{display:none}
+#suBox .ghost{min-height:44px}
