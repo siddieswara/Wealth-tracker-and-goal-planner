@@ -115,7 +115,8 @@
     const h = S.holdings[id]; if (!h) return; const k = payKey(cur(), id), debt = C.groupOf(h.kind, S.cfg) === 'Debt';
     if (on) {
       if (S.paid[k]) return;
-      const r = C.applyTick(h, S.cfg, cur(), planned().length), nh = r.holding, rec = { ...r.paid, h: id };
+      const dn = new Date(), today = new Date(dn - dn.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      const r = C.applyTick(h, S.cfg, cur(), planned().length, today), nh = r.holding, rec = { ...r.paid, h: id };
       // A fund priced from its units: buy units at the last known price so a refresh keeps it.
       if (!debt && h.link && num(h.units) > 0 && num(h.price) > 0) { const u = num(h.monthly) / num(h.price); nh.units = num(h.units) + u; rec.unitsAdded = u; }
       put('holdings', id, nh, true); put('paid', k, rec, true); buzz();
@@ -503,7 +504,7 @@
         <p>Status: <b id="syncState">Off</b></p>
         <div class="g2"><label>Private repository (owner/name)<input name="repo" placeholder="yourname/wealth-data" spellcheck="false" autocapitalize="off"></label><label>File name<input name="path" placeholder="wealth-data.json" spellcheck="false" autocapitalize="off"></label></div>
         <label>GitHub access token<input name="token" type="password" placeholder="github_pat_…" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
-        <label>Encryption passphrase (recommended)<input name="pass" type="password" placeholder="Same on every device" spellcheck="false" autocapitalize="off" autocomplete="new-password"></label>
+        <label>Encryption passphrase<input name="pass" type="password" placeholder="Same on every device" spellcheck="false" autocapitalize="off" autocomplete="new-password"></label>
         <p class="small">Token: fine-grained, that repo only, Contents read and write.</p>
         <div class="row"><button class="btn pri">Save and sync</button><button type="button" class="btn" data-act="syncNow">Sync now</button><button type="button" class="btn danger" data-act="syncOff">Turn off here</button></div></form>`)}
       ${sec('backup', 'Backup and export', 'File backup, restore, Excel', `
@@ -550,7 +551,7 @@
     if (!Sync.on()) { el.textContent = 'Off. Data is on this device only.'; el.className = ''; return; }
     if (busy) { el.textContent = busy; el.className = ''; return; }
     if (Sync.err) { el.textContent = 'Not synced. ' + Sync.err; el.className = 'neg'; return; }
-    el.textContent = `Synced ${ago(ST.meta().synced)}${Sync.cfg.pass ? ', encrypted' : ', not encrypted'}`; el.className = 'pos';
+    el.textContent = `Synced ${ago(ST.meta().synced)}, encrypted`; el.className = 'pos';
   }
   function wireMore() {
     $('#cfgForm').onsubmit = e => {
@@ -589,7 +590,9 @@
       const pp = f.pass.value, pass = /^•+$/.test(pp) ? Sync.cfg?.pass || '' : pp;
       if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { f.repo.focus(); return toast('Enter the repository as owner/name'); }
       if (!token) { f.token.focus(); return toast('Paste your GitHub token'); }
-      if (pass && pass.length < 10) { f.pass.focus(); return toast('Use a passphrase of at least 10 characters'); }
+      if (pass.length < 10) { f.pass.focus(); return toast('Set an encryption passphrase of at least 10 characters'); }
+      const own = /\.github\.io$/i.test(location.hostname) && (location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1]).toLowerCase();
+      if (own && repo.toLowerCase() === own) { f.repo.focus(); return toast('That is this app\'s own public repo. Use a separate private one.'); }
       Sync.saveCfg({ repo, path, token, pass }); document.activeElement?.blur(); Sync.err = ''; Sync.run();
     };
     $('#fileB').onchange = async e => { const file = e.target.files[0]; if (!file) return; $('#impT').value = await file.text(); e.target.value = ''; restoreBackup(); };
@@ -630,7 +633,8 @@
     try {
       const r = await P.refresh(S, { live: live(), avKey: ST.keys().av, force: o.force });
       if (ST.isLocked()) throw new Error('locked');
-      Object.entries(r.holdings).forEach(([id, h]) => { if (S.holdings[id]) put('holdings', id, h, true); });
+      // Apply only the new price, to the holding as it is now: a SIP paid meanwhile is kept.
+      Object.entries(r.quotes).forEach(([id, q]) => { const h = S.holdings[id]; if (h && h.link && num(h.units) > 0) put('holdings', id, P.priced(h, q, S.cfg), true); });
       if (r.rates) put('cfg', 'main', { ...S.cfg, rates: r.rates, ratesAt: r.ratesAt }, true);
       ST.setMeta({ prices: Date.now() });
       render();

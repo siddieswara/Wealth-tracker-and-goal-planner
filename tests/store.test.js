@@ -1,0 +1,82 @@
+// App lock and sync safety. Run with: npm test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+// A tiny browser-like setup: localStorage in memory, the real WebCrypto, a fake fetch.
+const mem = new Map();
+let refuse = null; // (key, value) => true makes setItem throw, like a full phone
+globalThis.localStorage = {
+  getItem: k => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => { if (refuse && refuse(k, String(v))) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } mem.set(k, String(v)); },
+  removeItem: k => { mem.delete(k); },
+  clear: () => mem.clear()
+};
+globalThis.self = { WT: { calc: require('../js/calc.js') } };
+require('../js/store.js');
+const ST = globalThis.self.WT.store;
+
+const plain = { v: 4, cfg: { base: 'INR' }, holdings: { h1: { name: 'Secret fund', value: 123456 } }, goals: {}, snaps: {}, paid: {}, tomb: {} };
+async function reset() { await ST.lock(); mem.clear(); refuse = null; mem.set('wt1', JSON.stringify(plain)); }
+
+test('the lock does not turn on if the phone refuses to save the encrypted data', async () => {
+  await reset();
+  refuse = (k, v) => k === 'wt1' && v.includes('"lk":1'); // the encrypted copy doesn't fit
+  await assert.rejects(ST.setupLock('482916', 'pin'));
+  refuse = null;
+  assert.equal(ST.lockOn(), false, 'lock must not report on');
+  assert.equal(ST.load().holdings.h1.name, 'Secret fund', 'data still readable');
+  assert.equal(mem.get('wt-lock'), undefined, 'no lock record left behind');
+});
+
+test('the lock turns on and seals the data when saving works', async () => {
+  await reset();
+  await ST.setupLock('482916', 'pin');
+  assert.equal(ST.lockOn(), true);
+  assert.ok(!mem.get('wt1').includes('Secret fund'), 'data at rest is encrypted');
+  await ST.lock();
+  await ST.unlock('482916');
+  assert.equal(ST.load().holdings.h1.name, 'Secret fund');
+  await ST.removeLock('482916');
+});
+
+function fakeGitHub(repoInfo) {
+  const puts = [];
+  globalThis.fetch = async (url, o = {}) => {
+    const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
+    if (o.method === 'PUT') { puts.push(JSON.parse(o.body)); return res(201, { content: { sha: 's1' } }); }
+    if (url.includes('/contents/')) return res(404, { message: 'Not Found' });
+    return res(200, repoInfo);
+  };
+  return puts;
+}
+const runSync = async cfg => {
+  ST.Sync.cfg = cfg; ST.Sync.err = '';
+  await ST.Sync.run(() => plain, () => { });
+};
+
+test('sync never uploads data without an encryption passphrase', async () => {
+  await reset();
+  const puts = fakeGitHub({ private: true });
+  await runSync({ repo: 'me/data', path: 'w.json', token: 't', pass: '' });
+  assert.equal(puts.length, 0, 'nothing uploaded');
+  assert.match(ST.Sync.err, /passphrase/i);
+});
+
+test('sync refuses a public repository', async () => {
+  await reset();
+  const puts = fakeGitHub({ private: false });
+  await runSync({ repo: 'me/data', path: 'w.json', token: 't', pass: 'correct horse battery' });
+  assert.equal(puts.length, 0, 'nothing uploaded');
+  assert.match(ST.Sync.err, /public/i);
+});
+
+test('sync to a private repository with a passphrase uploads only ciphertext', async () => {
+  await reset();
+  const puts = fakeGitHub({ private: true });
+  await runSync({ repo: 'me/data', path: 'w.json', token: 't', pass: 'correct horse battery' });
+  assert.equal(ST.Sync.err, '');
+  assert.equal(puts.length, 1);
+  const body = Buffer.from(puts[0].content, 'base64').toString();
+  assert.ok(!body.includes('Secret fund'), 'no plain data in the upload');
+  assert.ok(ST.isEncrypted(JSON.parse(body)));
+});

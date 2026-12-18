@@ -207,3 +207,14 @@ test('goal deadline in the current month is not treated as passed', () => {
   const p2 = C.goalPlan({ ...s.goals.g, by: '2026-11' }, hs(s), { cur: CUR });
   assert.equal(p2.passed, true);
 });
+
+test('a paid SIP is a dated cash flow, so it does not inflate XIRR', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z'), yearAgo = '2025-12-18';
+  const h = { name: 'Fund', kind: 'Index fund', value: 10000, invested: 10000, monthly: 5000, txns: [{ d: yearAgo, amt: 10000 }] };
+  const { holding, paid } = C.applyTick(h, cfg, CUR, 1, '2026-12-18');
+  close(C.holdingXirr(holding, now) * 100, 0, 0.5, 'XIRR after the tick');
+  assert.equal(holding.txns.length, 2);
+  assert.equal(h.txns.length, 1, 'the old holding is not changed');
+  const back = C.undoTick(holding, paid, cfg);
+  assert.deepEqual(back.txns, h.txns, 'untick removes the flow');
+});

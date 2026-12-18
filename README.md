@@ -11,7 +11,7 @@ A private, phone-first wealth tracker for Indian investors. It installs on your 
 - **This month:** tick off SIPs, RDs and EMIs as you pay them. Loan ticks split the EMI into principal and interest.
 - **Health checks:** emergency cover, savings rate, costly loans, money promised to two goals, stale values and more.
 - **App lock** with a 6-digit PIN (offered on first open, with Skip) or a passphrase, and fingerprint or face where the phone's browser supports it. With the lock on, your data is stored encrypted on the phone, not just hidden behind a screen.
-- **Sync** between phone and laptop through your own private GitHub repository, encrypted with a passphrase if you set one. **Backups** to a file, optionally encrypted. CSV export for Excel.
+- **Sync** between phone and laptop through your own private GitHub repository, always encrypted with your sync passphrase. It refuses a public repository. **Backups** to a file, optionally encrypted. CSV export for Excel.
 
 ## Install it on your phone
 
@@ -35,7 +35,7 @@ Your data carries over by itself if you use the same address in the same browser
 | What | Where it goes | What is sent |
 |---|---|---|
 | Everything you enter | This browser on this device | Nothing |
-| Sync (off until you set it up) | Your own private GitHub repository | Your data, encrypted if you set a passphrase |
+| Sync (off until you set it up) | Your own private GitHub repository | Your data, always encrypted |
 | Fund NAVs (off until you turn it on) | api.mfapi.in | Fund codes, and fund names when you search |
 | Exchange rates (off until you turn it on) | open.er-api.com | Your main currency |
 | Gold price (off until you turn it on) | xaus.com | That you want the INR gold price |
@@ -43,7 +43,7 @@ Your data carries over by itself if you use the same address in the same browser
 
 No amounts are ever sent to a price service. Each service also sees your IP address, as any website does. There are no accounts, ads, analytics, or fonts and scripts from other sites; the page's content security policy blocks connections to anywhere not listed above.
 
-**Encryption:** with a sync passphrase, the file in GitHub (and every old version in its history) is AES-GCM encrypted with a key derived from your passphrase (PBKDF2, 310,000 rounds). If you used sync without a passphrase before, older versions in that repository's history are still readable; delete and recreate the repository if that matters to you. If you forget the passphrase, the synced copy can't be opened, so keep a backup.
+**Encryption:** sync needs a passphrase and never uploads plain data. The file in GitHub (and every old version in its history) is AES-GCM encrypted with a key derived from your passphrase (PBKDF2, 310,000 rounds). If you used sync without a passphrase in an older version, older versions in that repository's history are still readable; delete and recreate the repository if that matters to you. If you forget the passphrase, the synced copy can't be opened, so keep a backup.
 
 ### App lock
 

@@ -121,9 +121,19 @@
       const clean = C.sanitizeState(data);
       return { sha: j.sha, data: pick(clean), wasEnc };
     },
+    // Refuse a public repository (once per repository per session).
+    async checkRepo() {
+      if (this.okRepo === this.cfg.repo) return;
+      const r = await fetch(`https://api.github.com/repos/${this.cfg.repo.split('/').map(encodeURIComponent).join('/')}`, { headers: this.hdr(), cache: 'no-store' });
+      if (!r.ok) throw await this.fail(r);
+      let j = {}; try { j = await r.json(); } catch (e) { }
+      if (j && j.private === false) throw new Error('That repository is public. Use a private one.');
+      this.okRepo = this.cfg.repo;
+    },
     async push(st, sha) {
+      if (!this.cfg.pass) throw new Error('Set an encryption passphrase. Sync never uploads plain data.');
       const body0 = { app: 'wealth-tracker', v: 4, ...st };
-      const content = this.cfg.pass ? await encrypt(body0, this.cfg.pass) : body0;
+      const content = await encrypt(body0, this.cfg.pass);
       const body = { message: 'Update from wealth tracker', content: b64enc(JSON.stringify(content, null, 1)) };
       if (sha) body.sha = sha;
       const r = await fetch(this.url(), { method: 'PUT', headers: { ...this.hdr(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -138,13 +148,15 @@
       if (this.busy) { this.again = true; return; }
       this.busy = true; this.status('Syncing…');
       try {
+        if (!this.cfg.pass) throw new Error('Set an encryption passphrase. Sync never uploads plain data.');
+        await this.checkRepo();
         let done = false;
         for (let i = 0; i < 4 && !done; i++) {
           const remote = await this.pull(), local = pick(get());
           const merged = remote ? C.merge(local, remote.data) : local;
           if (canon(merged) !== canon(local)) set(merged);
-          // Re-encrypt a plain file once a passphrase is set, even if nothing else changed.
-          const needEnc = remote && !remote.wasEnc && !!this.cfg.pass;
+          // Re-encrypt a plain file left by an older version, even if nothing else changed.
+          const needEnc = remote && !remote.wasEnc;
           if (remote && !needEnc && canon(merged) === canon(remote.data)) { done = true; break; }
           done = await this.push(merged, remote && remote.sha);
         }
@@ -215,6 +227,12 @@
     LK.raw = raw; LK.key = await dataKey(raw); LK.cache.clear();
     for (const k of SECRET) if (plain[k] != null) swrite(k, plain[k]);
     await LK.q;
+    // If the phone refused any encrypted copy, put everything back as it was and stay off.
+    if (SECRET.some(k => plain[k] != null && !(read(k) || {}).lk)) {
+      for (const k of SECRET) if (plain[k] != null) write(k, plain[k]);
+      localStorage.removeItem(LSL); LK.key = null; LK.raw = null; LK.cache.clear();
+      throw new Error('Not enough space on this phone to encrypt. The lock is still off.');
+    }
     localStorage.removeItem(LST);
   }
   async function checkPass(pass) { const r = lockRec(); try { await unwrapRaw(r.wrap, await passKek(pass, unb64(r.salt), C.num(r.iter) || LITER)); return true; } catch (e) { return false; } }

@@ -96,22 +96,27 @@
   /* ---------- refresh everything that is linked to a price ----------
      opt: {fetch, live:{mf,fx,gold,stock}, avKey, now, force}
      Returns the changed holdings and rates; never writes anything itself. */
+  // A quote applied to a holding as it is now: value from its current units.
+  function priced(h, q, cfg) {
+    const value = h.link && h.link.src === 'gold' ? goldValue(h.units, h.link.carat, q.price, (cfg || C.CFG0).goldPremium) : C.num(h.units) * q.price;
+    return { ...h, price: q.price, priceAt: q.priceAt, value: C.round2(value), updated: q.updated };
+  }
   async function refresh(state, opt = {}) {
     const cfg = state.cfg || C.CFG0, base = cfg.base || 'INR', now = opt.now || Date.now(), live = opt.live || {};
-    const out = { holdings: {}, rates: null, ratesAt: 0, errors: [], updated: 0 };
+    const out = { holdings: {}, quotes: {}, rates: null, ratesAt: 0, errors: [], updated: 0 };
     const hs = Object.entries(state.holdings || {});
     const need = new Set(hs.map(([, h]) => h.cur || base).filter(c => c !== base));
     if (live.fx !== false && need.size) {
       try { const r = await fxRates(base, opt); out.rates = { ...(cfg.rates || {}) }; need.forEach(c => { if (r.rates[c]) out.rates[c] = r.rates[c]; }); out.ratesAt = r.at || now; }
       catch (e) { out.errors.push(`Exchange rates: ${e.message}`); }
     }
-    const put = (id, h, price, at, value) => { out.holdings[id] = { ...h, price, priceAt: at || now, value: C.round2(value), updated: now }; out.updated++; };
+    const put = (id, h, price, at) => { const q = { price, priceAt: at || now, updated: now }; out.quotes[id] = q; out.holdings[id] = priced(h, q, cfg); out.updated++; };
 
     const mf = hs.filter(([, h]) => h.link && h.link.src === 'mf' && h.link.code && C.num(h.units) > 0);
     if (live.mf !== false && mf.length) {
       const codes = [...new Set(mf.map(([, h]) => String(h.link.code)))], navs = {};
       for (let i = 0; i < codes.length; i += 4) await Promise.all(codes.slice(i, i + 4).map(async c => { try { navs[c] = await mfLatest(c, opt); } catch (e) { out.errors.push(`Fund ${c}: ${e.message}`); } }));
-      mf.forEach(([id, h]) => { const n = navs[String(h.link.code)]; if (n) put(id, h, n.nav, n.date ? Date.parse(n.date) : now, C.num(h.units) * n.nav); });
+      mf.forEach(([id, h]) => { const n = navs[String(h.link.code)]; if (n) put(id, h, n.nav, n.date ? Date.parse(n.date) : now); });
     }
     const gold = hs.filter(([, h]) => h.link && h.link.src === 'gold' && C.num(h.units) > 0);
     if (live.gold !== false && gold.length) {
@@ -119,7 +124,7 @@
       for (const cur of curs) {
         try {
           const g = await goldPerGram(cur, opt);
-          gold.filter(([, h]) => (h.cur || base) === cur).forEach(([id, h]) => put(id, h, g.perGram, g.at, goldValue(h.units, h.link.carat, g.perGram, cfg.goldPremium)));
+          gold.filter(([, h]) => (h.cur || base) === cur).forEach(([id, h]) => put(id, h, g.perGram, g.at));
         } catch (e) { out.errors.push(`Gold: ${e.message}`); }
       }
     }
@@ -133,11 +138,11 @@
           catch (e) { out.errors.push(`${s}: ${e.message}`); if (e.limit) break; }
           if (opt.pace !== false && syms.length > 5) await new Promise(r => setTimeout(r, 12500)); // free key: 5 a minute
         }
-        st.forEach(([id, h]) => { const x = q[h.link.sym]; if (x) put(id, h, x.price, x.date ? Date.parse(x.date) : now, C.num(h.units) * x.price); });
+        st.forEach(([id, h]) => { const x = q[h.link.sym]; if (x) put(id, h, x.price, x.date ? Date.parse(x.date) : now); });
       }
     }
     return out;
   }
 
-  return { SOURCES, getJSON, parseMfLatest, mfLatest, mfSearch, bestScheme, parseFx, fxRates, parseGold, goldPerGram, goldValue, parseQuote, stockQuote, refresh };
+  return { SOURCES, getJSON, parseMfLatest, mfLatest, mfSearch, bestScheme, parseFx, fxRates, parseGold, goldPerGram, goldValue, parseQuote, stockQuote, refresh, priced };
 });

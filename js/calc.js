@@ -197,7 +197,7 @@
      Ticking a payment changes the holding by what actually happened: an investment grows by
      the amount, a loan shrinks only by the principal part of the EMI. The record keeps the
      exact changes so unticking undoes them. */
-  function applyTick(h, cfg, month, of) {
+  function applyTick(h, cfg, month, of, date) {
     const debt = groupOf(h.kind, cfg) === 'Debt', amt = num(h.monthly), nh = { ...h };
     const rec = { m: month, amt, of: num(of) };
     if (debt) {
@@ -205,6 +205,8 @@
       nh.value = round2(t.owed); rec.interest = round2(t.interest); rec.principal = round2(num(h.value) - nh.value);
     } else {
       nh.value = round2(num(h.value) + amt); rec.valueAdded = amt;
+      // Holdings with a transaction history get the payment as a dated flow, so XIRR stays honest.
+      if (Array.isArray(h.txns) && h.txns.length && amt > 0) { nh.txns = [...h.txns, { d: date || new Date().toISOString().slice(0, 10), amt, tick: month }]; rec.txn = 1; }
       const inv = numOrNull(h.invested);
       if (inv != null && inv > 0) {
         nh.invested = round2(inv + amt); rec.invAdded = amt;
@@ -225,6 +227,7 @@
       if (rec.invAdded != null) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.invAdded)));
       else if (rec.valueAdded == null && numOrNull(h.invested) > 0) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.amt)));
       if (rec.invBaseAdded != null && numOrNull(h.investedBase) != null) nh.investedBase = round2(Math.max(0, num(h.investedBase) - num(rec.invBaseAdded)));
+      if (rec.txn && Array.isArray(h.txns)) { const i = h.txns.map(t => t && t.tick).lastIndexOf(rec.m); if (i >= 0) nh.txns = h.txns.filter((_, j) => j !== i); }
     }
     return nh;
   }
