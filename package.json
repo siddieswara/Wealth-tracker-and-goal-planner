@@ -1,0 +1,8 @@
+{
+  "name": "wealth-tracker",
+  "private": true,
+  "description": "Private wealth tracker and goal planner. No build step; this file only runs the tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

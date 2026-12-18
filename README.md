@@ -1,68 +1,90 @@
 # Wealth tracker and goal planner
 
-A private, single-page wealth tracker that runs in any browser on laptop or phone.
-It has no server, no login and no build step. It does not depend on Claude.
+A private, phone-first wealth tracker for Indian investors. It installs on your phone like an app, works offline, and keeps your data on your own devices.
 
-## What it does
-- **Your next step:** one clear action for this month, worked out from your numbers
-- **This month:** tick each SIP, savings transfer or EMI as you pay it (updates balances), a monthly routine checklist, and a streak of months on plan
-- Net worth, gain on money invested, monthly savings rate, emergency-fund cover
-- Holdings in any currency (savings, mutual funds, stocks, EPF/PPF/NPS, gold, chit funds, loans…)
-- Goals with deadline, projected finish date and the monthly amount needed
-- Blunt health checks (emergency cover, savings rate, costly debt, stale values, chit risk)
-- 1–30 year projection with yearly SIP step-up and an inflation-adjusted (today's money) view
-- Monthly net worth history chart
-- Privacy mode (hides amounts on screen), light/dark theme
-- CSV export of holdings and history for Excel
-- Backup to a file or text, and restore
-- Works offline and can be installed to the phone home screen
+- **Net worth** with monthly history, change since last month and a chart that fills in by itself.
+- **Holdings** grouped by asset class, with gain, annual return (XIRR, when the transactions are known) and a reminder when a value is getting old.
+- **Live prices, if you turn them on:** mutual fund NAVs (AMFI, through MFapi.in), gold, exchange rates, and stocks (with a free Alpha Vantage key).
+- **Imports:** your mutual fund CAS statement (PDF, read on the phone), broker holdings CSV (Zerodha, Groww and similar), and bank statement CSV.
+- **Goals:** a target, a date and the holdings that pay for it (as a % of each). It tells you whether you're on track, and if not, how much more a month it would take or when you would get there.
+- **Plan:** a projection with extra savings and yearly step-up, in today's money if you like; milestones and a financial independence number; a loan prepayment calculator.
+- **This month:** tick off SIPs, RDs and EMIs as you pay them. Loan ticks split the EMI into principal and interest.
+- **Health checks:** emergency cover, savings rate, costly loans, money promised to two goals, stale values and more.
+- **App lock** with a passphrase (the default) or a 6-digit PIN, and fingerprint or face where the phone's browser supports it. With the lock on, your data is stored encrypted on the phone, not just hidden behind a screen.
+- **Sync** between phone and laptop through your own private GitHub repository, encrypted with a passphrase if you set one. **Backups** to a file, optionally encrypted. CSV export for Excel.
 
-## Where your data lives
-1. **In the browser** (localStorage) on each device. Clearing site data wipes it.
-2. **Optional sync:** a JSON file in a *separate private* GitHub repository of your own,
-   read and written straight from the browser with a fine-grained token. No other service sees it.
+## Install it on your phone
 
-Edits made on two devices between syncs are merged item by item; the newer change to each
-item wins. Deletes are kept as tombstones so they don't come back. Device clocks should be
-roughly right for this to work.
+The app has to be served from a web address (a file opened from Downloads can't be installed). The simplest free option is GitHub Pages:
 
-## Set up sync (once per device)
-1. Create a **private** repository, e.g. `wealth-data` (leave it empty).
-2. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
-   - Repository access: **Only select repositories** → `wealth-data`
-   - Permissions: **Contents: Read and write** (nothing else)
-   - Pick an expiry you'll remember; you'll need to paste a new token when it expires.
-3. Open the app → Settings → *Sync between phone and laptop* → enter `yourname/wealth-data`
-   and the token → **Save and sync now**. Repeat on each device with the same values.
+1. In this repository on GitHub, open **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+2. After a minute it is live at `https://<your-username>.github.io/<repository-name>/`.
+3. **Android (Chrome):** open that address, then the ⋮ menu → **Install app** (or **Add to Home screen**). You can also use **More → Install on your phone** inside the app.
+4. **iPhone (Safari):** open the address, tap **Share** → **Add to Home Screen**.
 
-The token sits in that browser's storage. Anyone who can unlock the device and open the
-browser can read it, so keep a screen lock. It is never written into backups or the sync file.
+It then opens full screen from its icon and works without a connection. New versions arrive the next time you open it online.
 
-## Move data from the old Claude version
-Open the old tracker in Claude → Settings → Backup → **Copy backup**.
-Open this app → Backup → paste → **Import** (press twice to confirm).
+GitHub Pages sites are public, but only the app's code is published. Your numbers are never in this repository; they live in the browser storage on your phone.
 
-## Run locally
-**Easiest (Windows, Mac, anything):** download the ZIP from GitHub (Code → Download ZIP), unzip it,
-and double-click `index.html`. It opens in your browser and works fully, sync included.
-Offline install to the home screen needs the hosted version.
+### Moving from the old version
 
-Or with any static server:
+Your data carries over by itself if you use the same address in the same browser. If you're switching phones or addresses: in the old app, download a backup; in the new one, go to **More → Backup and export → Restore from file**.
+
+## Where your data goes
+
+| What | Where it goes | What is sent |
+|---|---|---|
+| Everything you enter | This browser on this device | Nothing |
+| Sync (off until you set it up) | Your own private GitHub repository | Your data, encrypted if you set a passphrase |
+| Fund NAVs (off until you turn it on) | api.mfapi.in | Fund codes, and fund names when you search |
+| Exchange rates (off until you turn it on) | open.er-api.com | Your main currency |
+| Gold price (off until you turn it on) | xaus.com | That you want the INR gold price |
+| Stock prices (off until you turn it on) | alphavantage.co | Stock symbols and your free API key |
+
+No amounts are ever sent to a price service. Each service also sees your IP address, as any website does. There are no accounts, ads, analytics, or fonts and scripts from other sites; the page's content security policy blocks connections to anywhere not listed above.
+
+**Encryption:** with a sync passphrase, the file in GitHub (and every old version in its history) is AES-GCM encrypted with a key derived from your passphrase (PBKDF2, 310,000 rounds). If you used sync without a passphrase before, older versions in that repository's history are still readable; delete and recreate the repository if that matters to you. If you forget the passphrase, the synced copy can't be opened, so keep a backup.
+
+### App lock
+
+Turn it on under **More → App lock**. With it on, your holdings, goals, history, sync settings (including the GitHub token and sync passphrase) and API keys are stored AES-256-GCM encrypted in the browser. The key that opens them is stored only in wrapped form: once under your PIN or passphrase (PBKDF2-SHA256, 600,000 rounds), and, if you add it, once under a passkey that releases its secret only after a fingerprint or face check (the WebAuthn PRF extension). When it locks, the app drops its decrypted copy and the key (the browser frees that memory later, so this isn't a guarantee against someone inspecting the running browser). It locks again when you leave it, after the delay you choose.
+
+What it does and doesn't protect against:
+
+- **Someone who picks up your unlocked phone and opens the app:** stopped by the lock screen. After 5 wrong tries, each try waits longer (30 seconds, doubling up to 15 minutes).
+- **Someone who copies the browser's stored data off the phone** (a rooted phone, a forensic tool, a malicious backup): with a **6-digit PIN**, they could try all million PINs on a computer within minutes, because the waiting only happens inside the app. With a **passphrase** of four or more random words, that becomes impractical. Fingerprint unlock doesn't change this, since the PIN or passphrase can always open the data too. That is why the passphrase is the default; switch to a PIN only if you accept that trade.
+- **While the app is open and unlocked,** anything that can read the screen or run code in the page sees your numbers.
+- **Backups** are encrypted only if you give the backup a passphrase. The lock covers data stored on this phone.
+- **If you forget the PIN or passphrase,** the data on this phone can't be recovered. You can erase it from the lock screen and restore from sync or a backup, so check one of those works before turning the lock on.
+- **Fingerprint or face** needs a browser that supports passkeys with the PRF extension (recent Chrome on Android with Google Password Manager, Safari on iOS 18 or later). The app offers it only when the browser says it can, and only keeps it if the passkey really returns a secret. Each device has its own lock.
+
+The eye button in the top bar only blurs amounts for people looking over your shoulder; it is not a lock.
+
+## Honest limits
+
+- **No automatic bank or demat linking.** India's Account Aggregator system needs an RBI-licensed entity; a personal app can't join it. Importing the CAS and CSV files every month or so is the practical substitute.
+- **Gold** uses the world spot price converted to rupees plus a premium you set (default 6%) for import duty. Your jeweller's rate will differ.
+- **Stocks** need a free Alpha Vantage key, limited to 25 lookups a day. Indian shares use a `.BSE` ending (for example `TCS.BSE`).
+- **CAS parsing** is tested on the CAMS/KFintech "Detailed" layout. If your statement reads wrongly, add or fix those funds by hand and tell me which part was off.
+- **Projections** use the expected return you type for each holding, compounded smoothly. Real markets fall 30% or more in bad years; treat the dates as a guide, not a promise.
+- Not investment advice.
+
+## For developers
+
+No build step. Plain HTML, CSS and JavaScript:
+
+- `js/calc.js`: all money math (net worth, projections, goals, loans, XIRR, health checks, data cleaning and sync merging)
+- `js/importers.js`: CSV and CAS parsing
+- `js/prices.js`: live price lookups
+- `js/store.js`: storage, app lock, encryption, backup and GitHub sync
+- `js/charts.js`: SVG charts
+- `js/app.js`: the screens
+- `vendor/pdfjs/`: Mozilla pdf.js 3.11.174 (Apache 2.0), loaded only when you import a CAS, with `isEvalSupported: false`
+
+Run the tests with Node 18 or newer:
+
 ```
-python3 -m http.server 8000
+npm test
 ```
-then open http://localhost:8000. (Opening `index.html` directly also works, without offline mode.)
 
-## Host it
-It's plain static files, so any static host works. Pick one:
-- **GitHub Pages** (free only for public repos): Settings → Pages → Deploy from branch → `main` / root.
-  Making this code repo public exposes only code, never your data, which is in the separate private repo.
-- **Cloudflare Pages / Netlify / Vercel** (free, work with a private repo): import this repo,
-  no build command, output directory `/`.
-
-## Files
-- `index.html` – the whole app (HTML, CSS, JS)
-- `sw.js` – offline cache
-- `manifest.webmanifest`, `icon*` – install to home screen
-
-For personal tracking only. Not investment advice.
+To try it locally, serve the folder (for example `python3 -m http.server`) and open `http://localhost:8000`. Opening `index.html` directly also works, without offline support or installing.
