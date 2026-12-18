@@ -499,7 +499,7 @@
         <div id="fxBox"></div>
         <details><summary style="min-height:44px">Asset types</summary><div style="display:grid;gap:8px"><div id="typeList" style="display:grid;gap:8px"></div><button type="button" class="btn sm" id="addType">Add type</button><span class="small">The class decides how a type is counted. Types in the Debt class subtract from your net worth.</span></div></details>
         <div><button class="btn pri">Save</button></div></form>`)}
-      ${sec('lock', 'App lock', 'PIN, passphrase or fingerprint', `<div id="lockBox"></div>`)}
+      ${sec('lock', 'App lock', 'Passphrase, PIN or fingerprint', `<div id="lockBox"></div>`)}
       ${sec('sync', 'Sync between devices', 'Through your own private GitHub repository', `<form id="syncForm" class="pane" style="padding:0" autocomplete="off">
         <p class="small">Your data is saved on this device. To see it on your phone and laptop, the app keeps a copy in a <b>private</b> GitHub repository of your own. Set it up once on each device with the same details.</p>
         <p>Status: <b id="syncState">Off</b></p>
@@ -805,9 +805,9 @@
     if (!info) {
       box.innerHTML = `<p class="small">With the lock on, your holdings, goals, history, sync token and keys are stored encrypted on this phone, and the app asks for your PIN or passphrase when you open it.</p>
         <form id="lockOnForm" class="pane" style="padding:0" autocomplete="off">
-        <div class="seg"><label><input type="radio" name="kind" value="pin" checked>6-digit PIN</label><label><input type="radio" name="kind" value="pass">Passphrase</label></div>
-        <div class="g2"><label><span data-k>New PIN</span><input name="p1" type="password" inputmode="numeric" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" inputmode="numeric" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
-        <p class="small" id="kindNote">A PIN stops someone who picks up your phone. It won't stop someone who copies this browser's stored data off the phone: they could try all million PINs on a computer within minutes. A passphrase of four or more random words holds up against that too.</p>
+        <div class="seg"><label><input type="radio" name="kind" value="pass" checked>Passphrase (recommended)</label><label><input type="radio" name="kind" value="pin">6-digit PIN</label></div>
+        <div class="g2"><label><span data-k>New passphrase</span><input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
+        <p class="small" id="kindNote">Use four or more random words, like "copper lantern river seven". That holds up even against someone who copies this browser's stored data off the phone. A PIN is quicker to type and stops someone who picks up your phone, but whoever copies the stored data could try all million PINs on a computer within minutes.</p>
         <p class="small">If you forget it, the data on this phone can't be recovered. Make sure sync or a recent backup works first.</p>
         <div><button class="btn pri">Turn on the lock</button></div></form>`;
       const f = $('#lockOnForm');
@@ -829,7 +829,7 @@
       <div class="row"><button class="btn" data-act="lockNow">Lock now</button>${info.bio ? '<button class="btn" data-act="bioOff">Stop using fingerprint</button>' : '<button class="btn" data-act="bioOn" id="bioOnBtn" hidden>Use fingerprint or face too</button>'}</div>
       <details><summary style="min-height:44px">Change or turn off</summary><form id="lockChg" class="pane" style="padding:0" autocomplete="off">
         <label>Current ${info.kind === 'pin' ? 'PIN' : 'passphrase'}<input name="old" type="password" ${info.kind === 'pin' ? 'inputmode="numeric"' : ''} autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
-        <div class="seg"><label><input type="radio" name="kind" value="pin" ${info.kind === 'pin' ? 'checked' : ''}>PIN</label><label><input type="radio" name="kind" value="pass" ${info.kind === 'pass' ? 'checked' : ''}>Passphrase</label></div>
+        <div class="seg"><label><input type="radio" name="kind" value="pass" ${info.kind === 'pass' ? 'checked' : ''}>Passphrase</label><label><input type="radio" name="kind" value="pin" ${info.kind === 'pin' ? 'checked' : ''}>PIN</label></div>
         <div class="g2"><label>New one<input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
         <div class="row"><button class="btn pri" value="change">Change it</button><button class="btn danger" value="off">Turn the lock off</button></div></form></details>`;
     $('#lockAfterSel').onchange = e => { UI.lockAfter = +e.target.value; saveUI(); };

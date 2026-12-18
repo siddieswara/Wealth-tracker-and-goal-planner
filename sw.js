@@ -3,7 +3,7 @@
 // 3 seconds and uses the saved copy, so a weak signal never leaves you on a blank screen.
 // Only this app's own files are handled. GitHub sync and price lookups always go
 // straight to the network and are never stored here.
-const CACHE = 'wealth-v4';
+const CACHE = 'wealth-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'css/app.css', 'js/boot.js', 'js/calc.js', 'js/importers.js', 'js/prices.js', 'js/store.js', 'js/charts.js', 'js/app.js'];
 // The PDF reader is large, so it is saved the first time it is used, not at install.

@@ -10,7 +10,7 @@ A private, phone-first wealth tracker for Indian investors. It installs on your 
 - **Plan:** a projection with extra savings and yearly step-up, in today's money if you like; milestones and a financial independence number; a loan prepayment calculator.
 - **This month:** tick off SIPs, RDs and EMIs as you pay them. Loan ticks split the EMI into principal and interest.
 - **Health checks:** emergency cover, savings rate, costly loans, money promised to two goals, stale values and more.
-- **App lock** with a PIN or passphrase, and fingerprint or face where the phone's browser supports it. With the lock on, your data is stored encrypted on the phone, not just hidden behind a screen.
+- **App lock** with a passphrase (the default) or a 6-digit PIN, and fingerprint or face where the phone's browser supports it. With the lock on, your data is stored encrypted on the phone, not just hidden behind a screen.
 - **Sync** between phone and laptop through your own private GitHub repository, encrypted with a passphrase if you set one. **Backups** to a file, optionally encrypted. CSV export for Excel.
 
 ## Install it on your phone
@@ -52,7 +52,7 @@ Turn it on under **More → App lock**. With it on, your holdings, goals, histor
 What it does and doesn't protect against:
 
 - **Someone who picks up your unlocked phone and opens the app:** stopped by the lock screen. After 5 wrong tries, each try waits longer (30 seconds, doubling up to 15 minutes).
-- **Someone who copies the browser's stored data off the phone** (a rooted phone, a forensic tool, a malicious backup): with a **6-digit PIN**, they could try all million PINs on a computer within minutes, because the waiting only happens inside the app. With a **passphrase** of four or more random words, that becomes impractical. Fingerprint unlock doesn't change this, since the PIN or passphrase can always open the data too. Pick a passphrase if this matters to you.
+- **Someone who copies the browser's stored data off the phone** (a rooted phone, a forensic tool, a malicious backup): with a **6-digit PIN**, they could try all million PINs on a computer within minutes, because the waiting only happens inside the app. With a **passphrase** of four or more random words, that becomes impractical. Fingerprint unlock doesn't change this, since the PIN or passphrase can always open the data too. That is why the passphrase is the default; switch to a PIN only if you accept that trade.
 - **While the app is open and unlocked,** anything that can read the screen or run code in the page sees your numbers.
 - **Backups** are encrypted only if you give the backup a passphrase. The lock covers data stored on this phone.
 - **If you forget the PIN or passphrase,** the data on this phone can't be recovered. You can erase it from the lock screen and restore from sync or a backup, so check one of those works before turning the lock on.
