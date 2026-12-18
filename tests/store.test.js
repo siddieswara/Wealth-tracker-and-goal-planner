@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 // A tiny browser-like setup: localStorage in memory, the real WebCrypto, a fake fetch.
 const mem = new Map();
 let refuse = null; // (key, value) => true makes setItem throw, like a full phone
+const smem = new Map();
+globalThis.sessionStorage = { getItem: k => (smem.has(k) ? smem.get(k) : null), setItem: (k, v) => smem.set(k, String(v)), removeItem: k => smem.delete(k) };
 globalThis.localStorage = {
   getItem: k => (mem.has(k) ? mem.get(k) : null),
   setItem: (k, v) => { if (refuse && refuse(k, String(v))) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } mem.set(k, String(v)); },
@@ -115,4 +117,24 @@ test('sweep: backups, plain and encrypted, read back exactly as saved', async ()
     const back = await ST.readBackup(await ST.backupText(s, pass), pass);
     assert.deepEqual(back, C0.sanitizeState(s), `backup ${i}${pass ? ' (encrypted)' : ''} changed`);
   }
+});
+
+// A reload clears memory but keeps this tab's session storage.
+const reload = () => { ST.LK.key = null; ST.LK.raw = null; ST.LK.cache.clear(); };
+test('within the grace period a reload opens without the PIN; after it, or once locked, it asks', async () => {
+  await reset();
+  await ST.setupLock('482916', 'pin');
+  ST.holdFor(5 * 60000); reload();
+  assert.equal(ST.isLocked(), true);
+  assert.equal(await ST.resumeHold(), true, 'reopens inside the grace period');
+  assert.equal(ST.load().holdings.h1.name, 'Secret fund');
+  assert.equal(await ST.resumeHold(), false, 'a hold is used once');
+  ST.holdFor(1); await new Promise(z => setTimeout(z, 10)); reload();
+  assert.equal(await ST.resumeHold(), false, 'expired');
+  await ST.unlock('482916'); ST.holdFor(5 * 60000); await ST.lock();
+  assert.equal(await ST.resumeHold(), false, 'locking ends the grace period');
+  await ST.unlock('482916'); ST.holdFor(0); reload();
+  assert.equal(await ST.resumeHold(), false, '"Straight away" keeps nothing');
+  assert.ok(!mem.get('wt1').includes('Secret fund'), 'the data on the phone stays encrypted');
+  await ST.unlock('482916'); await ST.removeLock('482916');
 });

@@ -24,7 +24,7 @@ const dayOf = m => m + '-05';
 
 /* ---------- one random holding ---------- */
 function genHolding(r) {
-  const shape = r.pick(['mf', 'mf', 'stock', 'gold', 'manual', 'foreign', 'unpriced', 'loan']);
+  const shape = r.pick(['mf', 'mf', 'stock', 'gold', 'manual', 'foreign', 'unpriced', 'loan', 'atom']);
   const monthly = r.pick([500, 800, 1000, 2500, 5000, r.money(100, 20000)]);
   const units = r.money(1, 2000), price = r.money(5, 3000);
   const withTx = r.chance(0.5), invested = r.chance(0.8) ? r.money(1000, 500000) : '';
@@ -36,6 +36,7 @@ function genHolding(r) {
     case 'manual': return { name: 'FD', kind: 'Fixed deposit', value: r.money(1000, 900000), invested, monthly, ...tx(1000) };
     case 'foreign': return { name: 'US fund', kind: 'ETF', cur: 'USD', value: r.money(100, 50000), invested: r.money(100, 40000), ...(r.chance(0.5) ? { investedBase: r.money(8000, 3e6) } : {}), monthly: r.pick([50, 100, 250]) };
     case 'unpriced': return { name: 'New fund', kind: 'Equity mutual fund', units, price: 0, value: C.round2(units * price), invested, monthly, link: { src: 'mf', code: '2' } };
+    case 'atom': return { name: 'slice atom', kind: 'Cash / savings', value: r.money(0, 500000), rate: r.pick([6, 6.9, 5.5]), monthly, link: { src: 'daily' }, asOf: '2026-09-' + String(r.int(10, 28)), ef: true };
     default: return { name: 'Loan', kind: 'Loan', value: r.money(50000, 5e6), rate: r.pick([7.5, 8.6, 9, 10.5, 13]), monthly: r.pick([5000, 12000, 45000]) };
   }
 }
@@ -54,7 +55,8 @@ function genCase(r) {
     { op: 'fx', v: r.money(70, 100) },
     { op: 'premium', v: r.pick([0, 3, 6, 10]) },
     { op: 'snapshot', slot: r.int(0, 2) },
-    { op: 'land', slot: r.int(0, 2), f: r.money(0.6, 1.5) }
+    { op: 'land', slot: r.int(0, 2), f: r.money(0.6, 1.5) },
+    { op: 'days', n: r.int(1, 40) }
   ]);
   for (const t of ticks) { ops.push({ op: 'tick', ...t }); if (r.chance(0.6)) ops.push(noise()); }
   for (const t of r.shuffle(ticks)) { ops.push({ op: 'untick', ...t }); if (r.chance(0.6)) ops.push(noise()); }
@@ -66,7 +68,7 @@ function run({ holdings, cfg: cfg0, ops }) {
   const S = { cfg: { ...cfg0, rates: { ...cfg0.rates } }, holdings: structuredClone(holdings), paid: {} };
   const snaps = {};
   const quoteFor = (h, f) => ({ price: C.round2(Math.max(0.01, (C.num(h.price) || 100) * f) * 10000) / 10000, priceAt: 1, updated: 1 });
-  const errs = [];
+  const errs = []; let clock = '2026-09-28';
   for (const o of ops) {
     const h = S.holdings[o.id];
     if (o.op === 'tick') {
@@ -81,6 +83,7 @@ function run({ holdings, cfg: cfg0, ops }) {
       if (linked(h)) S.holdings[o.id] = P.priced(h, quoteFor(h, o.f), S.cfg);
     } else if (o.op === 'fx') S.cfg.rates.USD = o.v;
     else if (o.op === 'premium') S.cfg.goldPremium = o.v;
+    else if (o.op === 'days') { clock = new Date(Date.parse(clock) + o.n * 864e5).toISOString().slice(0, 10); for (const id in S.holdings) S.holdings[id] = C.accrue(S.holdings[id], clock); }
     else if (o.op === 'snapshot') snaps[o.slot] = structuredClone(S.holdings); // a refresh starts
     else if (o.op === 'land' && snaps[o.slot]) { // it lands: only quotes, applied to holdings as they are now
       for (const [id, old] of Object.entries(snaps[o.slot])) if (linked(old) && S.holdings[id] && linked(S.holdings[id])) S.holdings[id] = P.priced(S.holdings[id], quoteFor(old, o.f), S.cfg);
@@ -105,6 +108,9 @@ function check(c) {
       // gold is valued with the premium in force when it was last repriced; reprice once to compare
       const now = P.priced(h, { price: h.price, priceAt: 1, updated: 1 }, S.cfg).value;
       if (Math.abs(now - want) > 0.011) return `${tag}: value ${now} but original units × price is ${want} (stored ${got})`;
+    } else if (h0.link && h0.link.src === 'daily') {
+      const want = C.round2(C.num(h0.value) * C.dailyGrowth(h0.rate, h0.asOf, h.asOf));
+      if (Math.abs(h.value - want) > 0.05) return `${tag}: balance ${h.value} but the start balance with interest to ${h.asOf} is ${want}`;
     } else if (!linked(h0) && Math.abs(C.num(h.value) - C.num(h0.value)) > 0.001) return `${tag}: value ${h0.value} became ${h.value}`;
   }
   return null;

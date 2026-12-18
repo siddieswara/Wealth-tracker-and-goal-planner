@@ -258,3 +258,23 @@ test('two devices that changed the same item at the same moment pick the same co
   const b = { cfg: null, holdings: { h5: { name: 'Share', value: 2, _t: 5 } }, goals: {}, snaps: {}, paid: {}, tomb: {} };
   assert.deepEqual(C.merge(a, b, 10).holdings, C.merge(b, a, 10).holdings);
 });
+
+test('slice atom interest: daily on the closing balance, 365 days a year, 366 in a leap year', () => {
+  close(C.dailyGrowth(6, '2026-01-01', '2027-01-01'), Math.pow(1 + 0.06 / 365, 365), 1e-12);
+  close(C.dailyGrowth(6, '2028-01-01', '2029-01-01'), Math.pow(1 + 0.06 / 366, 366), 1e-12);
+  close(C.dailyGrowth(6, '2026-12-31', '2027-01-02'), Math.pow(1 + 0.06 / 365, 2), 1e-12);
+  const h = { name: 'slice atom', kind: 'Cash / savings', value: 100000, rate: 6, link: { src: 'daily' }, asOf: '2026-01-01' };
+  close(C.accrue(h, '2027-01-01').value, 106183.13, 0.01); // 6% paid daily is about 6.18% a year
+  assert.equal(C.accrue(h, '2026-01-01'), h, 'nothing to add on the same day');
+  assert.equal(C.accrue({ ...h, link: undefined }, '2027-01-01').value, 100000, 'only daily-interest holdings grow');
+});
+
+test('a payment into slice atom earns interest, and untick takes it off with its interest', () => {
+  const h = { name: 'slice atom', kind: 'Cash / savings', value: 50000, rate: 6, monthly: 5000, link: { src: 'daily' }, asOf: '2026-11-01' };
+  const { holding, paid } = C.applyTick(h, cfg, '2026-12', 1, '2026-12-05');
+  assert.equal(holding.asOf, '2026-12-05');
+  close(holding.value, 50000 * C.dailyGrowth(6, '2026-11-01', '2026-12-05') + 5000, 0.01);
+  const later = C.accrue(holding, '2027-02-01');
+  const back = C.undoTick(later, paid, cfg);
+  close(back.value, 50000 * C.dailyGrowth(6, '2026-11-01', '2027-02-01'), 0.02);
+});

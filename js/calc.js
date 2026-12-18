@@ -204,9 +204,27 @@
     return h.link.src === 'gold' ? u * (num(h.link.carat) || 24) / 24 * p * (1 + num((cfg || CFG0).goldPremium) / 100) : u * p;
   }
   function linkedValue(h, cfg) { const v = linkedRaw(h, cfg); return v == null ? null : round2(v); }
+  /* Daily interest, the way slice atom pays it: on each day's closing balance, credited every
+     day, actual days (366 in a leap year). Growth of 1 rupee from day `from` to day `to`. */
+  const leapYear = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  function dailyGrowth(rate, from, to) {
+    const r = num(rate) / 100; let t = Date.parse(from + 'T00:00:00Z'); const end = Math.min(Date.parse(to + 'T00:00:00Z'), t + 60 * 366 * DAY);
+    if (!(r > 0) || !isFinite(t) || !isFinite(end)) return 1;
+    let g = 1; for (; t < end; t += DAY) g *= 1 + r / (leapYear(new Date(t).getUTCFullYear()) ? 366 : 365);
+    return g;
+  }
+  const daily = h => !!(h && h.link && h.link.src === 'daily');
+  // Bring a daily-interest balance up to `today` (YYYY-MM-DD). Anything else is returned as is.
+  function accrue(h, today) {
+    if (!daily(h) || !h.asOf || !(today > h.asOf)) return h;
+    return { ...h, value: round2(num(h.value) * dailyGrowth(h.rate, h.asOf, today)), asOf: today };
+  }
   function applyTick(h, cfg, month, of, date) {
+    const day = date || new Date().toISOString().slice(0, 10);
+    if (daily(h)) h = accrue(h, day);
     const debt = groupOf(h.kind, cfg) === 'Debt', amt = num(h.monthly), nh = { ...h };
     const rec = { m: month, amt, of: num(of) };
+    if (daily(h)) rec.d = h.asOf && h.asOf > day ? h.asOf : day;
     if (debt) {
       const t = emiTick(h.value, h.rate, amt);
       nh.value = round2(t.owed); rec.interest = round2(t.interest); rec.principal = round2(num(h.value) - nh.value);
@@ -240,7 +258,9 @@
       const lv = rec.unitsAdded != null && h.link ? linkedValue({ ...h, units: Math.max(0, num(h.units) - num(rec.unitsAdded)) }, cfg) : null;
       if (rec.unitsAdded != null) nh.units = Math.max(0, num(h.units) - num(rec.unitsAdded));
       // Units bought are removed at today's price; otherwise the amount added is taken off.
-      nh.value = lv != null ? lv : round2(Math.max(0, num(h.value) - num(rec.valueAdded != null ? rec.valueAdded : rec.amt)));
+      // A daily-interest payment comes off with the interest it earned since it went in.
+      const grown = num(rec.valueAdded != null ? rec.valueAdded : rec.amt) * (daily(h) && rec.d && h.asOf ? dailyGrowth(h.rate, rec.d, h.asOf) : 1);
+      nh.value = lv != null ? lv : round2(Math.max(0, num(h.value) - grown));
       if (rec.invAdded != null) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.invAdded)));
       else if (rec.valueAdded == null && numOrNull(h.invested) > 0) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.amt)));
       if (rec.invBaseAdded != null && numOrNull(h.investedBase) != null) nh.investedBase = round2(Math.max(0, num(h.investedBase) - num(rec.invBaseAdded)));
@@ -471,7 +491,7 @@
     num, numOrNull, clamp, round2, ym, isMonthKey, mIdx, keyOf, addMonths, mdiff,
     assetMonthly, loanMonthly, typeList, groupOf, tagOf, regionOf, fxRate, endsOf, activeIn, normHolding, holdingsOf,
     sim, wrate, goalAlloc, goalParts, allocUse, goalPlan,
-    emiTick, amortize, emiFor, linkedValue, applyTick, undoTick, xirr, holdingXirr,
+    emiTick, amortize, emiFor, linkedValue, dailyGrowth, accrue, applyTick, undoTick, xirr, holdingXirr,
     figures, breakdown, snapshot, rebaseRates, checks, nextStep,
     validId, clean, sanitizeState, merge, money, short, pct
   };

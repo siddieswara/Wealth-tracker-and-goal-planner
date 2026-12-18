@@ -248,10 +248,26 @@
     await LK.q;
     // Plain copies go first, the lock record last, so an interruption never strands the data.
     for (const k of SECRET) { const v = LK.cache.get(k); if (v != null) write(k, v); else localStorage.removeItem(k); }
-    localStorage.removeItem(LSL); localStorage.removeItem(LST);
+    localStorage.removeItem(LSL); localStorage.removeItem(LST); dropHold();
     LK.key = null; LK.raw = null; LK.cache.clear();
   }
-  async function lock() { await LK.q; LK.key = null; LK.raw = null; LK.cache.clear(); }
+  /* Grace period: while it lasts, this tab's session storage keeps the data key, so the
+     phone reloading or pausing the app doesn't lock it. Closing the app or the tab ends it. */
+  const SESS = 'wt-sess';
+  function holdFor(ms) {
+    try {
+      if (!LK.raw || !(ms > 0) || !lockOn()) { sessionStorage.removeItem(SESS); return; }
+      sessionStorage.setItem(SESS, JSON.stringify({ k: b64(LK.raw), until: Date.now() + ms }));
+    } catch (e) { }
+  }
+  function dropHold() { try { sessionStorage.removeItem(SESS); } catch (e) { } }
+  async function resumeHold() {
+    let s = null; try { s = JSON.parse(sessionStorage.getItem(SESS)); } catch (e) { }
+    dropHold();
+    if (!s || !s.k || !lockOn() || !(Date.now() < C.num(s.until))) return false;
+    try { await enter(unb64(s.k)); return true; } catch (e) { LK.key = null; LK.raw = null; LK.cache.clear(); return false; }
+  }
+  async function lock() { dropHold(); await LK.q; LK.key = null; LK.raw = null; LK.cache.clear(); }
   const flush = () => LK.q;
   // Another tab wrote: read the private stores again.
   async function reread() { if (lockOn() && LK.key) { try { await loadSecrets(); } catch (e) { } } }
@@ -302,5 +318,5 @@
   const lockInfo = () => { const r = lockRec(); return r ? { kind: r.kind, len: C.num(r.len), bio: !!r.bio } : null; };
 
   root.WT.store = { LS, load, save, emptyState, meta, setMeta, keys, setKeys, persist, encrypt, decrypt, isEncrypted, backupText, readBackup, Sync, canon,
-    LK, lockOn, isLocked, lockInfo, unlock, unlockBio, setupLock, changePass, removeLock, checkPass, lock, flush, reread, waitLeft, bioAvailable, addBio, removeBio };
+    LK, lockOn, isLocked, lockInfo, unlock, unlockBio, setupLock, changePass, removeLock, checkPass, lock, holdFor, resumeHold, flush, reread, waitLeft, bioAvailable, addBio, removeBio };
 })(typeof self !== 'undefined' ? self : this);

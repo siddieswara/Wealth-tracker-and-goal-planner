@@ -242,7 +242,8 @@
       if (x != null) add('Annual return (XIRR)', pct(x * 100));
       if (h.link && num(h.units)) { add(h.link.src === 'gold' ? 'Weight' : 'Units', `${+num(h.units).toFixed(4)}${h.link.src === 'gold' ? ' g, ' + (num(h.link.carat) || 24) + ' carat' : ''}`); if (num(raw.price)) add(h.link.src === 'gold' ? 'Gold price per g' : 'Price', `${money(num(raw.price), h.cur)}${raw.priceAt ? ' on ' + dateLabel(raw.priceAt) : ''}`); }
       if (num(raw.monthly)) add('Monthly', money(num(raw.monthly), h.cur) + (h.ends ? ' until ' + keyLabel(h.ends) : ''));
-      add('Expected return', raw.rate === '' || raw.rate == null ? 'Not set' : pct(num(raw.rate)) + ' a year');
+      if (h.link && h.link.src === 'daily') add('Interest', `${pct(num(raw.rate))} a year, added daily. Estimated since ${raw.asOf ? esc(raw.asOf) : 'today'}`);
+      else add('Expected return', raw.rate === '' || raw.rate == null ? 'Not set' : pct(num(raw.rate)) + ' a year');
     }
     if (h.cur !== base()) add('In ' + h.cur, money(num(raw.value), h.cur));
     add('Value last updated', raw.updated ? dateLabel(raw.updated) : 'Never');
@@ -269,11 +270,12 @@
     openSheet(id ? 'Edit holding' : 'Add holding', `
       ${field('Name', 'name', h.name, 'text', 'required placeholder="e.g. Savings account, Nifty 50 index fund, Home loan" autocomplete="off"')}
       <div class="g2">${sel('Type', 'kind', tn, h.kind)}${sel('Region', 'region', [...new Set([...C.REGIONS, C.regionOf(h)])], C.regionOf(h))}</div>
-      <div data-asset><label>How is it valued?</label><div class="seg" role="radiogroup">${[['manual', 'I type it'], ['mf', 'Fund NAV'], ['stock', 'Stock price'], ['gold', 'Gold price']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>${t}</label>`).join('')}</div></div>
+      <div data-asset><label>How is it valued?</label><div class="seg" role="radiogroup">${[['manual', 'I type it'], ['mf', 'Fund NAV'], ['stock', 'Stock price'], ['gold', 'Gold price'], ['daily', 'Daily interest']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>${t}</label>`).join('')}</div></div>
       <div data-mode="mf" class="pane" style="padding:0">
-        ${lv.mf ? `<label>Find the fund<input name="mfq" type="search" placeholder="e.g. Parag Parikh Flexi Cap Direct" autocomplete="off"></label><div class="results" id="mfRes"></div>` : '<p class="small">Turn on Live prices to search by name.</p>'}
+        <label>Find the fund<input name="mfq" type="search" placeholder="e.g. Parag Parikh Flexi Cap Direct" autocomplete="off"></label><div class="results" id="mfRes"></div>
         <div class="g2">${field('AMFI scheme code', 'code', h.link && h.link.src === 'mf' ? h.link.code : '', 'text', 'inputmode="numeric" autocomplete="off"')}${field('Units you hold', 'units_mf', mode === 'mf' ? h.units : '', 'number', 'min="0"')}</div></div>
       <div data-mode="stock" class="g2">${field('Symbol', 'sym', h.link && h.link.src === 'stock' ? h.link.sym : '', 'text', 'placeholder="e.g. RELIANCE.BSE" autocapitalize="characters" autocomplete="off"')}${field('Quantity', 'units_stock', mode === 'stock' ? h.units : '', 'number', 'min="0"')}<p class="small" style="grid-column:1/-1">Indian shares end in .BSE, e.g. TCS.BSE</p></div>
+      <div data-mode="daily"><p class="small">An estimate: interest is added daily at this rate, the way slice atom pays it (6% a year on Dec 18, 2026). Correct the balance from the Slice app now and then.</p></div>
       <div data-mode="gold" class="g2">${field('Grams', 'units_gold', mode === 'gold' ? h.units : '', 'number', 'min="0"')}${sel('Purity', 'carat', [['24', '24 carat (99.9%)'], ['22', '22 carat (91.6%)'], ['18', '18 carat (75%)']], String(h.link && h.link.carat || 24))}<p class="small" style="grid-column:1/-1">Gold ETFs and funds: use Fund or Stock.</p></div>
       <div class="g2">${sel('Currency', 'cur', curs, h.cur || base())}${field('Platform or app', 'platform', h.platform, 'text', 'autocomplete="off"')}</div>
       <div class="g2">${field(C.groupOf(h.kind, S.cfg) === 'Debt' ? 'Amount owed now' : 'Value now', 'value', h.value, 'number', 'min="0"')}<span data-asset>${field('Total you put in', 'invested', h.invested === 0 ? '' : h.invested, 'number', 'min="0" placeholder="Leave blank if unknown"')}</span></div>
@@ -294,12 +296,18 @@
         if (md === 'mf') { if (!/^\d{3,8}$/.test(f.code.value.trim())) { f.code.focus(); return toast('Pick the fund or type its AMFI code'); } d.link = { src: 'mf', code: f.code.value.trim() }; d.units = num(f.units_mf.value); }
         else if (md === 'stock') { const sym = f.sym.value.trim().toUpperCase(); if (!/^[A-Z0-9.&_-]{1,20}$/.test(sym)) { f.sym.focus(); return toast('Enter the stock symbol'); } d.link = { src: 'stock', sym }; d.units = num(f.units_stock.value); }
         else if (md === 'gold') { d.link = { src: 'gold', carat: num(f.carat.value) || 24 }; d.units = num(f.units_gold.value); }
-        else { delete d.link; delete d.units; delete d.price; delete d.priceAt; }
+        else if (md === 'daily') { d.link = { src: 'daily' }; delete d.units; delete d.price; delete d.priceAt; }
+        else { delete d.link; delete d.units; delete d.price; delete d.priceAt; delete d.asOf; }
         if (d.link && JSON.stringify(d.link) !== prevLink) { delete d.price; delete d.priceAt; }
         if (d.link && num(d.price) > 0 && md !== 'gold') d.value = C.round2(d.units * num(d.price));
         if (!old || num(old.value) !== d.value || !old.updated) d.updated = Date.now();
+        // A fund, share or gold priced from the market keeps itself up to date: its price source is switched on.
+        if (['mf', 'stock', 'gold'].includes(md) && !live()[md]) put('cfg', 'main', { ...S.cfg, live: { ...live(), [md]: true }, liveAsked: true }, true);
+        if (d.cur !== base() && d.link && !live().fx) put('cfg', 'main', { ...S.cfg, live: { ...live(), fx: true }, liveAsked: true }, true);
+        if (md === 'daily') { d.asOf = todayISO(); if (f.rate.value === '') d.rate = 6; }
         const nid = id || uid('h');
         put('holdings', nid, d); closeSheet();
+        if (md === 'stock' && !ST.keys().av) { toast('Add a free Alpha Vantage key under More, Live prices, so it updates'); return; }
         if (d.cur !== base() && !num((S.cfg.rates || {})[d.cur]) && !live().fx) toast(`Set the ${d.cur} exchange rate in Settings`);
         else if (d.link && !num(d.price) && live()[md]) refreshPrices({ quiet: true });
         else toast(id ? 'Saved' : `Added ${name}`);
@@ -309,9 +317,9 @@
           $$('[data-asset]', form).forEach(e => e.hidden = debt);
           $$('[data-mode]', form).forEach(e => e.hidden = e.dataset.mode !== md);
           $$('[data-fx]', form).forEach(e => e.hidden = debt || form.elements.cur.value === base());
-          const kv = form.elements.value.closest('label'); kv.firstChild.textContent = debt ? 'Amount owed now' : md !== 'manual' ? 'Value now (updates with the price)' : 'Value now';
+          const kv = form.elements.value.closest('label'); kv.firstChild.textContent = debt ? 'Amount owed now' : md === 'daily' ? 'Balance now' : md !== 'manual' ? 'Value now (updates with the price)' : 'Value now';
           form.elements.monthly.closest('label').firstChild.textContent = debt ? 'EMI each month' : 'Monthly amount (SIP, RD…)';
-          form.elements.rate.closest('label').firstChild.textContent = debt ? 'Interest rate (% a year)' : 'Expected return (% a year)';
+          form.elements.rate.closest('label').firstChild.textContent = debt || md === 'daily' ? 'Interest rate (% a year)' : 'Expected return (% a year)';
           form.elements.rate.placeholder = 'e.g. ' + (RATE_HINT[C.groupOf(form.elements.kind.value, S.cfg)] || 8);
         };
         form.addEventListener('change', e => { if (['kind', 'mode', 'cur'].includes(e.target.name)) sync(); }); sync();
@@ -797,8 +805,8 @@
   let rT = null; const ro = new ResizeObserver(() => { clearTimeout(rT); rT = setTimeout(() => { if (UI.tab === 'home' || UI.tab === 'plan') render(); }, 120); }); ro.observe($('#main'));
 
   /* ---------- app lock ---------- */
-  const AFTER = [[0, 'Straight away'], [1, 'After 1 minute'], [5, 'After 5 minutes'], [15, 'After 15 minutes']];
-  const lockAfter = () => UI.lockAfter == null ? 1 : num(UI.lockAfter);
+  const AFTER = [[0, 'Straight away'], [1, 'After 1 minute'], [5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes']];
+  const lockAfter = () => UI.lockAfter == null ? 5 : num(UI.lockAfter);
   ST.LK.onError = () => toast('This browser refused to save. Download a backup now.');
   function renderLockBox() {
     const box = $('#lockBox'); if (!box || box.contains(document.activeElement)) return;
@@ -822,7 +830,7 @@
       return;
     }
     box.innerHTML = `<p class="small"><b style="color:var(--ink)">On.</b> Opens with your ${info.kind === 'pin' ? 'PIN' : 'passphrase'}${info.bio ? ' or fingerprint' : ''}.</p>
-      <label>Lock again when I leave the app<select id="lockAfterSel">${AFTER.map(([v, t]) => `<option value="${v}" ${v === lockAfter() ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Lock when I leave or reload the app<select id="lockAfterSel">${AFTER.map(([v, t]) => `<option value="${v}" ${v === lockAfter() ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <div class="row"><button class="btn" data-act="lockNow">Lock now</button>${info.bio ? '<button class="btn" data-act="bioOff">Stop using fingerprint</button>' : '<button class="btn" data-act="bioOn" id="bioOnBtn" hidden>Use fingerprint or face too</button>'}</div>
       <details><summary style="min-height:44px">Change or turn off</summary><form id="lockChg" class="pane" style="padding:0" autocomplete="off">
         <label>Current ${info.kind === 'pin' ? 'PIN' : 'passphrase'}<input name="old" type="password" ${info.kind === 'pin' ? 'inputmode="numeric"' : ''} autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
@@ -950,18 +958,25 @@
     $('#toast').style.display = 'none'; banner('');
     showLock();
   }
+  function todayISO() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  // Daily-interest balances (slice atom) grow by the interest of each day since they were last brought up to date.
+  function accrueAll() {
+    if (ST.isLocked()) return; const t = todayISO(); let n = 0;
+    Object.entries(S.holdings).forEach(([id, h]) => { const a = C.accrue(h, t); if (a !== h) { put('holdings', id, a, true); n++; } });
+    return n;
+  }
   function resume() {
     S = ST.load(); Sync.load(); if (!Sync.on()) syncedOnce = true;
-    render(); scheduleSnap(); Sync.run();
-    if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) refreshPrices({ quiet: true });
+    accrueAll(); render(); scheduleSnap(); Sync.run();
+    if (anyLive() && Date.now() - num(ST.meta().prices) > 36e5) refreshPrices({ quiet: true });
   }
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (!ST.lockOn() || ST.isLocked()) return;
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (lockAfter() === 0) lockNow(); }
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (lockAfter() === 0) lockNow(); else ST.holdFor(lockAfter() * 60000); }
     else if (hiddenAt && Date.now() - hiddenAt >= lockAfter() * 60000) lockNow();
   });
-  addEventListener('pagehide', () => { if (ST.lockOn() && lockAfter() === 0) lockNow(); });
+  addEventListener('pagehide', () => { if (!ST.lockOn() || ST.isLocked()) return; if (lockAfter() === 0) lockNow(); else ST.holdFor(lockAfter() * 60000); });
 
   /* ---------- start ---------- */
   let began = false;
@@ -973,16 +988,17 @@
     Sync.set = m => { if (ST.isLocked()) return; S = { ...m, cfg: m.cfg || S.cfg }; ST.save(S); render(); };
     Sync.onChange = msg => { if (ST.isLocked()) return; renderSyncState(msg); if (!msg) { if (!Sync.err) { syncedOnce = true; banner(''); scheduleSnap(); } else banner('Sync failed: ' + Sync.err + ' Your changes are still saved on this device.'); } };
     const t = location.hash.slice(1); history.replaceState({ tab: TABS.includes(t) ? t : (UI.tab || 'home') }, '', location.hash || '#' + (UI.tab || 'home'));
+    accrueAll();
     showTab(TABS.includes(t) ? t : (UI.tab || 'home'), false);
     if (!Sync.on()) syncedOnce = true;
     scheduleSnap();
     Sync.run();
-    if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) setTimeout(() => refreshPrices({ quiet: true }), 800);
+    if (anyLive() && Date.now() - num(ST.meta().prices) > 36e5) setTimeout(() => refreshPrices({ quiet: true }), 800);
     ST.persist();
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible' || ST.isLocked()) return;
-      Sync.run(); if (cur() !== lastMonth) render();
-      if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) refreshPrices({ quiet: true });
+      Sync.run(); if (accrueAll() || cur() !== lastMonth) render();
+      if (anyLive() && Date.now() - num(ST.meta().prices) > 36e5) refreshPrices({ quiet: true });
     });
     setInterval(() => { if (cur() !== lastMonth) render(); }, 60000);
     addEventListener('online', () => { if (!ST.isLocked()) Sync.run(); });
@@ -994,7 +1010,7 @@
   function start() {
     applyTheme();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
-    if (ST.lockOn()) showLock();
+    if (ST.lockOn()) ST.resumeHold().then(ok => { if (ok) { document.documentElement.classList.remove('locked'); begin(); } else showLock(); });
     else { document.documentElement.classList.remove('locked'); begin(); if (!localStorage.getItem('wt-lock-asked')) showSetup(false); }
   }
   start();
