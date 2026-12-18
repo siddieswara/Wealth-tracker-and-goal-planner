@@ -29,21 +29,22 @@
   const figures = () => C.figures(S, new Date());
 
   /* ---------- saving ---------- */
-  function persist() { if (!ST.save(S)) toast('This browser refused to save. Download a backup now.'); Sync.later(); scheduleSnap(); }
+  function persist() { if (ST.isLocked()) return; if (!ST.save(S)) toast('This browser refused to save. Download a backup now.'); Sync.later(); scheduleSnap(); }
   function put(col, id, data, quiet) {
+    if (ST.isLocked()) return;
     data = { ...data, _t: Date.now() };
     if (col === 'cfg') S.cfg = data; else S[col][id] = data;
     delete S.tomb[col + '/' + id];
     persist(); if (!quiet) render();
   }
-  function del(col, id, quiet) { delete S[col][id]; S.tomb[col + '/' + id] = Date.now(); persist(); if (!quiet) render(); }
+  function del(col, id, quiet) { if (ST.isLocked()) return; delete S[col][id]; S.tomb[col + '/' + id] = Date.now(); persist(); if (!quiet) render(); }
   // History records itself: the latest net worth of each month is kept. On a synced device
   // it waits for the first sync, so a stale copy never overwrites a newer month.
   let snapT = null;
   function scheduleSnap() {
     clearTimeout(snapT);
     snapT = setTimeout(() => {
-      if (Sync.on() && !syncedOnce) return;
+      if (ST.isLocked() || (Sync.on() && !syncedOnce)) return;
       if (!Object.keys(S.holdings).length) return;
       const F = figures(); if (F.missingFx.length) return;
       const k = cur(), s = C.snapshot(F, S.cfg), prev = S.snaps[k];
@@ -498,6 +499,7 @@
         <div id="fxBox"></div>
         <details><summary style="min-height:44px">Asset types</summary><div style="display:grid;gap:8px"><div id="typeList" style="display:grid;gap:8px"></div><button type="button" class="btn sm" id="addType">Add type</button><span class="small">The class decides how a type is counted. Types in the Debt class subtract from your net worth.</span></div></details>
         <div><button class="btn pri">Save</button></div></form>`)}
+      ${sec('lock', 'App lock', 'PIN, passphrase or fingerprint', `<div id="lockBox"></div>`)}
       ${sec('sync', 'Sync between devices', 'Through your own private GitHub repository', `<form id="syncForm" class="pane" style="padding:0" autocomplete="off">
         <p class="small">Your data is saved on this device. To see it on your phone and laptop, the app keeps a copy in a <b>private</b> GitHub repository of your own. Set it up once on each device with the same details.</p>
         <p>Status: <b id="syncState">Off</b></p>
@@ -536,7 +538,7 @@
     }
     $('#liveState').textContent = anyLive() ? `Last refreshed ${ago(ST.meta().prices)}.` : 'Off. Nothing is sent to price services.';
     $$('#themeSeg input').forEach(i => { i.checked = (UI.theme || '') === i.value; });
-    renderSyncState();
+    renderSyncState(); renderLockBox();
     const snaps = Object.entries(S.snaps).filter(([k]) => C.isMonthKey(k)).sort((a, b) => a[0] < b[0] ? 1 : -1);
     $('#histBox').innerHTML = snaps.length ? `<table class="imp">${snaps.slice(0, 60).map(([k, v], i) => { const p = snaps[i + 1], d = p && (p[1].cur || base()) === (v.cur || base()) ? num(v.nw) - num(p[1].nw) : null; return `<tr><td>${esc(keyLabel(k))}</td><td class="n">${esc(money(num(v.nw), v.cur || base()))}${d != null ? `<br><span class="small ${d >= 0 ? 'pos' : 'neg'}">${esc((d >= 0 ? '+' : '') + short(d, v.cur || base()))}</span>` : ''}</td><td class="n"><button class="btn ghost sm" data-delsnap="${esc(k)}" aria-label="Delete ${esc(keyLabel(k))}">×</button></td></tr>`; }).join('')}</table><p class="small">The latest value of each month is kept by itself.</p>` : '<p class="muted">Nothing recorded yet. This fills in by itself each month.</p>';
   }
@@ -630,13 +632,14 @@
     priceBusy = true; $('#refreshBtn').classList.add('spin');
     try {
       const r = await P.refresh(S, { live: live(), avKey: ST.keys().av, force: o.force });
+      if (ST.isLocked()) throw new Error('locked');
       Object.entries(r.holdings).forEach(([id, h]) => { if (S.holdings[id]) put('holdings', id, h, true); });
       if (r.rates) put('cfg', 'main', { ...S.cfg, rates: r.rates, ratesAt: r.ratesAt }, true);
       ST.setMeta({ prices: Date.now() });
       render();
       if (r.errors.length) { banner('Some prices didn\'t update: ' + r.errors.slice(0, 3).join('; ') + (r.errors.length > 3 ? '…' : '')); setTimeout(() => banner(''), 15000); }
       if (!o.quiet || r.errors.length) toast(r.updated ? `${r.updated} price${r.updated > 1 ? 's' : ''} updated` : r.errors.length ? 'Prices not updated' : 'Prices are up to date');
-    } catch (e) { toast('Prices not updated: ' + e.message); }
+    } catch (e) { if (!ST.isLocked()) toast('Prices not updated: ' + e.message); }
     priceBusy = false; $('#refreshBtn').classList.remove('spin');
   }
   function openSection(id) { const d = $('#m-' + id); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50); } }
@@ -758,6 +761,9 @@
     else if (a === 'refreshForce') refreshPrices({ force: true });
     else if (a === 'allChecks') { UI.allChecks = !UI.allChecks; saveUI(); renderHome(); }
     else if (a === 'noLive') put('cfg', 'main', { ...S.cfg, liveAsked: true });
+    else if (a === 'lockNow') lockNow();
+    else if (a === 'bioOn') ST.addBio().then(() => { renderLockBox(); toast('Fingerprint or face unlock is on'); }, err => toast(err.name === 'NotAllowedError' ? 'Cancelled' : err.message));
+    else if (a === 'bioOff') { ST.removeBio(); renderLockBox(); toast('Fingerprint unlock is off. You can also delete the "Wealth app lock" passkey from your password manager.'); }
     else if (a === 'syncNow') { if (!Sync.on()) return toast('Set up sync first'); Sync.run(); }
     else if (a === 'syncOff') { if (!Sync.on()) return; Sync.saveCfg(null); Sync.err = ''; renderSyncState(); toast('Sync is off on this device. Your data is still here.'); }
     else if (a === 'dlBackup') { ST.backupText(S, $('#bPass').value).then(t => { download(`wealth-backup-${dstamp()}.json`, t, 'application/json'); ST.setMeta({ backup: Date.now() }); render(); toast('Backup downloaded'); }); }
@@ -782,19 +788,134 @@
   /* ---------- render ---------- */
   let lastMonth = cur();
   function render() {
+    if (ST.isLocked()) return;
     lastMonth = cur();
     const t = UI.tab || 'home';
     if (t === 'home') renderHome(); else if (t === 'holdings') renderHoldings(); else if (t === 'goals') renderGoals(); else if (t === 'plan') renderPlan(); else renderMore();
   }
   let rT = null; const ro = new ResizeObserver(() => { clearTimeout(rT); rT = setTimeout(() => { if (UI.tab === 'home' || UI.tab === 'plan') render(); }, 120); }); ro.observe($('#main'));
 
+  /* ---------- app lock ---------- */
+  const AFTER = [[0, 'Straight away'], [1, 'After 1 minute'], [5, 'After 5 minutes'], [15, 'After 15 minutes']];
+  const lockAfter = () => UI.lockAfter == null ? 1 : num(UI.lockAfter);
+  ST.LK.onError = () => toast('This browser refused to save. Download a backup now.');
+  function renderLockBox() {
+    const box = $('#lockBox'); if (!box || box.contains(document.activeElement)) return;
+    const info = ST.lockInfo();
+    if (!info) {
+      box.innerHTML = `<p class="small">With the lock on, your holdings, goals, history, sync token and keys are stored encrypted on this phone, and the app asks for your PIN or passphrase when you open it.</p>
+        <form id="lockOnForm" class="pane" style="padding:0" autocomplete="off">
+        <div class="seg"><label><input type="radio" name="kind" value="pin" checked>6-digit PIN</label><label><input type="radio" name="kind" value="pass">Passphrase</label></div>
+        <div class="g2"><label><span data-k>New PIN</span><input name="p1" type="password" inputmode="numeric" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" inputmode="numeric" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
+        <p class="small" id="kindNote">A PIN stops someone who picks up your phone. It won't stop someone who copies this browser's stored data off the phone: they could try all million PINs on a computer within minutes. A passphrase of four or more random words holds up against that too.</p>
+        <p class="small">If you forget it, the data on this phone can't be recovered. Make sure sync or a recent backup works first.</p>
+        <div><button class="btn pri">Turn on the lock</button></div></form>`;
+      const f = $('#lockOnForm');
+      f.addEventListener('change', e => { if (e.target.name !== 'kind') return; const pin = f.kind.value === 'pin'; ['p1', 'p2'].forEach(n => { f[n].inputMode = pin ? 'numeric' : 'text'; f[n].value = ''; }); $('[data-k]', f).textContent = pin ? 'New PIN' : 'New passphrase'; });
+      f.onsubmit = async e => {
+        e.preventDefault(); const pin = f.kind.value === 'pin', a = f.p1.value, b = f.p2.value;
+        if (pin && !/^\d{6,12}$/.test(a)) return toast('Use 6 to 12 digits');
+        if (pin && /^(\d)\1+$|^(012345|123456|234567|345678|456789|987654|654321|000000|111111|121212|112233)/.test(a)) return toast('That PIN is too easy to guess');
+        if (!pin && a.trim().length < 12) return toast('Use at least 12 characters, ideally four random words');
+        if (a !== b) return toast('The two entries don\'t match');
+        f.querySelector('button').disabled = true;
+        try { await ST.setupLock(a, pin ? 'pin' : 'pass'); document.documentElement.classList.remove('locked'); renderLockBox(); toast('App lock is on'); }
+        catch (err) { toast(err.message); f.querySelector('button').disabled = false; }
+      };
+      return;
+    }
+    box.innerHTML = `<p class="small"><b style="color:var(--ink)">On.</b> Your data on this phone is encrypted and opens with your ${info.kind === 'pin' ? 'PIN' : 'passphrase'}${info.bio ? ' or your fingerprint or face' : ''}.${info.kind === 'pin' ? ' A PIN protects against someone holding the phone, not against someone who copies its stored data; switch to a passphrase if that worries you.' : ''}</p>
+      <label>Lock again when I leave the app<select id="lockAfterSel">${AFTER.map(([v, t]) => `<option value="${v}" ${v === lockAfter() ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="row"><button class="btn" data-act="lockNow">Lock now</button>${info.bio ? '<button class="btn" data-act="bioOff">Stop using fingerprint</button>' : '<button class="btn" data-act="bioOn" id="bioOnBtn" hidden>Use fingerprint or face too</button>'}</div>
+      <details><summary style="min-height:44px">Change or turn off</summary><form id="lockChg" class="pane" style="padding:0" autocomplete="off">
+        <label>Current ${info.kind === 'pin' ? 'PIN' : 'passphrase'}<input name="old" type="password" ${info.kind === 'pin' ? 'inputmode="numeric"' : ''} autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
+        <div class="seg"><label><input type="radio" name="kind" value="pin" ${info.kind === 'pin' ? 'checked' : ''}>PIN</label><label><input type="radio" name="kind" value="pass" ${info.kind === 'pass' ? 'checked' : ''}>Passphrase</label></div>
+        <div class="g2"><label>New one<input name="p1" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label><label>Type it again<input name="p2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label></div>
+        <div class="row"><button class="btn pri" value="change">Change it</button><button class="btn danger" value="off">Turn the lock off</button></div></form></details>`;
+    $('#lockAfterSel').onchange = e => { UI.lockAfter = +e.target.value; saveUI(); };
+    if (!info.bio) ST.bioAvailable().then(ok => { const b = $('#bioOnBtn'); if (b) b.hidden = !ok; });
+    const f = $('#lockChg');
+    f.onsubmit = async e => {
+      e.preventDefault(); const v = e.submitter && e.submitter.value, pin = f.kind.value === 'pin', a = f.p1.value;
+      try {
+        if (v === 'off') { await ST.removeLock(f.old.value); document.documentElement.classList.remove('locked'); toast('App lock is off. Your data is stored unencrypted on this phone again.'); }
+        else {
+          if (pin && !/^\d{6,12}$/.test(a)) return toast('Use 6 to 12 digits');
+          if (!pin && a.trim().length < 12) return toast('Use at least 12 characters');
+          if (a !== f.p2.value) return toast('The two entries don\'t match');
+          await ST.changePass(f.old.value, a, pin ? 'pin' : 'pass'); toast('Changed');
+        }
+        document.activeElement?.blur(); renderLockBox();
+      } catch (err) { toast(err.message); }
+    };
+  }
+  let lockShownAt = 0;
+  function showLock(msg) {
+    const info = ST.lockInfo(); if (!info) return;
+    document.documentElement.classList.add('locked'); $('#lock').hidden = false; lockShownAt = Date.now();
+    const inp = $('#lockIn'); inp.value = ''; inp.inputMode = info.kind === 'pin' ? 'numeric' : 'text'; inp.classList.toggle('pass', info.kind !== 'pin');
+    $('#lockHint').textContent = info.kind === 'pin' ? 'Enter your PIN' : 'Enter your passphrase';
+    $('#lockMsg').textContent = msg || '';
+    $('#lockBio').hidden = !info.bio;
+    setTimeout(() => inp.focus(), 50);
+    waitTick();
+  }
+  function waitTick() {
+    const w = ST.waitLeft(), go = $('#lockGo');
+    go.disabled = w > 0;
+    if (w > 0) { $('#lockMsg').textContent = `Too many wrong tries. Try again in ${Math.ceil(w / 1000)} seconds.`; setTimeout(waitTick, 1000); }
+    else if (/Too many/.test($('#lockMsg').textContent)) $('#lockMsg').textContent = '';
+  }
+  async function tryUnlock(fn) {
+    const msg = $('#lockMsg');
+    try { $('#lockGo').disabled = true; msg.textContent = 'Unlocking…'; await fn(); }
+    catch (e) {
+      $('#lockIn').value = ''; $('#lockForm').classList.remove('shake'); void $('#lockForm').offsetWidth; $('#lockForm').classList.add('shake');
+      msg.textContent = e.message === 'wrong' ? `That isn't right.` : e.message === 'wait' ? '' : e.name === 'NotAllowedError' ? 'Cancelled. Use your PIN or passphrase.' : e.message;
+      $('#lockGo').disabled = false; waitTick(); $('#lockIn').focus(); return;
+    }
+    msg.textContent = ''; $('#lock').hidden = true; document.documentElement.classList.remove('locked');
+    if (!began) begin(); else resume();
+  }
+  $('#lockForm').onsubmit = e => { e.preventDefault(); const v = $('#lockIn').value; if (v) tryUnlock(() => ST.unlock(v)); };
+  $('#lockIn').addEventListener('input', e => { const info = ST.lockInfo(); if (info && info.kind === 'pin' && info.len && e.target.value.length === info.len && !ST.waitLeft()) $('#lockForm').requestSubmit(); });
+  $('#lockBio').onclick = () => tryUnlock(() => ST.unlockBio());
+  let wipeArm = false;
+  $('#lockWipe').onclick = () => {
+    if (!wipeArm) { wipeArm = true; $('#lockWipe').textContent = 'Tap again to erase everything on this phone'; setTimeout(() => { wipeArm = false; $('#lockWipe').textContent = 'Erase this app\'s data on this phone'; }, 8000); return; }
+    ['wt1', 'wt-sync', 'wt-keys', 'wt-lock', 'wt-lock-tries', 'wt-meta'].forEach(k => localStorage.removeItem(k)); location.reload();
+  };
+  async function lockNow() {
+    if (!ST.lockOn() || ST.isLocked()) return;
+    clearTimeout(snapT); if (dlg.open) { sheetBack = true; dlg.close(); }
+    await ST.lock();
+    S = ST.emptyState(); Sync.cfg = null; syncedOnce = false;
+    TABS.forEach(t => { $('#tab-' + t).innerHTML = ''; });
+    $('#toast').style.display = 'none'; banner('');
+    showLock();
+  }
+  function resume() {
+    S = ST.load(); Sync.load(); if (!Sync.on()) syncedOnce = true;
+    render(); scheduleSnap(); Sync.run();
+    if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) refreshPrices({ quiet: true });
+  }
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (!ST.lockOn() || ST.isLocked()) return;
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (lockAfter() === 0) lockNow(); }
+    else if (hiddenAt && Date.now() - hiddenAt >= lockAfter() * 60000) lockNow();
+  });
+  addEventListener('pagehide', () => { if (ST.lockOn() && lockAfter() === 0) lockNow(); });
+
   /* ---------- start ---------- */
-  function start() {
-    applyTheme();
+  let began = false;
+  function begin() {
+    began = true;
+    S = ST.load();
     Sync.load();
     Sync.get = () => S;
-    Sync.set = m => { S = { ...m, cfg: m.cfg || S.cfg }; ST.save(S); render(); };
-    Sync.onChange = msg => { renderSyncState(msg); if (!msg) { if (!Sync.err) { syncedOnce = true; banner(''); scheduleSnap(); } else banner('Sync failed: ' + Sync.err + ' Your changes are still saved on this device.'); } };
+    Sync.set = m => { if (ST.isLocked()) return; S = { ...m, cfg: m.cfg || S.cfg }; ST.save(S); render(); };
+    Sync.onChange = msg => { if (ST.isLocked()) return; renderSyncState(msg); if (!msg) { if (!Sync.err) { syncedOnce = true; banner(''); scheduleSnap(); } else banner('Sync failed: ' + Sync.err + ' Your changes are still saved on this device.'); } };
     const t = location.hash.slice(1); history.replaceState({ tab: TABS.includes(t) ? t : (UI.tab || 'home') }, '', location.hash || '#' + (UI.tab || 'home'));
     showTab(TABS.includes(t) ? t : (UI.tab || 'home'), false);
     if (!Sync.on()) syncedOnce = true;
@@ -803,14 +924,21 @@
     if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) setTimeout(() => refreshPrices({ quiet: true }), 800);
     ST.persist();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || ST.isLocked()) return;
       Sync.run(); if (cur() !== lastMonth) render();
       if (anyLive() && Date.now() - num(ST.meta().prices) > 6 * 36e5) refreshPrices({ quiet: true });
     });
     setInterval(() => { if (cur() !== lastMonth) render(); }, 60000);
-    addEventListener('online', () => Sync.run());
-    addEventListener('storage', e => { if (e.key === ST.LS) { S = ST.load(); render(); } });
+    addEventListener('online', () => { if (!ST.isLocked()) Sync.run(); });
+    addEventListener('storage', async e => {
+      if (![ST.LS, 'wt-sync', 'wt-keys'].includes(e.key) || ST.isLocked()) return;
+      await ST.reread(); if (ST.isLocked()) return; S = ST.load(); if (e.key === 'wt-sync') Sync.load(); render();
+    });
+  }
+  function start() {
+    applyTheme();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
+    if (ST.lockOn()) showLock(); else { document.documentElement.classList.remove('locked'); begin(); }
   }
   start();
 })();

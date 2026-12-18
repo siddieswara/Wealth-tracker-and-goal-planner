@@ -238,3 +238,18 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 /* privacy mode blurs every amount on screen */
 .priv :is(.big,.tile b,.tile i,.item .v,.sumrow b,.kv b,.dv,.facts b,.amt,.tip,.chart text,.hero svg text,.goal .small,.legend b,.ms b,.chk strong,.chk p,.next b,.next p,.hero .sub,.uv input,.grp>span:last-child,.loan b,td.n){filter:blur(7px)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* app lock */
+html.locked #app,html.locked #toast,html.locked #sheet{display:none!important}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left)) calc(24px + var(--safe-b))}
+#lockForm{width:100%;max-width:340px;display:grid;gap:12px;text-align:center;justify-items:center}
+#lockForm h1{font-size:22px;margin:8px 0 0}
+#lockForm p{margin:0;color:var(--sl)}
+#lockIn{width:100%;font-size:24px;text-align:center;letter-spacing:.3em;padding:14px;border-radius:14px}
+#lockIn.pass{letter-spacing:normal;font-size:18px}
+#lockMsg{min-height:1.4em;color:var(--bad)!important;font-weight:600}
+#lockForm .btn{width:100%;justify-content:center}
+#lockForm details{margin-top:12px;text-align:center}
+#lockForm summary{cursor:pointer;color:var(--sl);min-height:44px;display:flex;align-items:center;justify-content:center}
+#lockForm.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}

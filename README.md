@@ -10,6 +10,7 @@ A private, phone-first wealth tracker for Indian investors. It installs on your 
 - **Plan:** a projection with extra savings and yearly step-up, in today's money if you like; milestones and a financial independence number; a loan prepayment calculator.
 - **This month:** tick off SIPs, RDs and EMIs as you pay them. Loan ticks split the EMI into principal and interest.
 - **Health checks:** emergency cover, savings rate, costly loans, money promised to two goals, stale values and more.
+- **App lock** with a PIN or passphrase, and fingerprint or face where the phone's browser supports it. With the lock on, your data is stored encrypted on the phone, not just hidden behind a screen.
 - **Sync** between phone and laptop through your own private GitHub repository, encrypted with a passphrase if you set one. **Backups** to a file, optionally encrypted. CSV export for Excel.
 
 ## Install it on your phone
@@ -44,7 +45,20 @@ No amounts are ever sent to a price service. Each service also sees your IP addr
 
 **Encryption:** with a sync passphrase, the file in GitHub (and every old version in its history) is AES-GCM encrypted with a key derived from your passphrase (PBKDF2, 310,000 rounds). If you used sync without a passphrase before, older versions in that repository's history are still readable; delete and recreate the repository if that matters to you. If you forget the passphrase, the synced copy can't be opened, so keep a backup.
 
-**What it doesn't protect against:** anyone who can unlock your phone and open the app sees your numbers. The eye button only blurs amounts for people looking over your shoulder.
+### App lock
+
+Turn it on under **More → App lock**. With it on, your holdings, goals, history, sync settings (including the GitHub token and sync passphrase) and API keys are stored AES-256-GCM encrypted in the browser. The key that opens them is stored only in wrapped form: once under your PIN or passphrase (PBKDF2-SHA256, 600,000 rounds), and, if you add it, once under a passkey that releases its secret only after a fingerprint or face check (the WebAuthn PRF extension). While the app is locked, nothing private is in memory. It locks again when you leave it, after the delay you choose.
+
+What it does and doesn't protect against:
+
+- **Someone who picks up your unlocked phone and opens the app:** stopped by the lock screen. After 5 wrong tries, each try waits longer (30 seconds, doubling up to 15 minutes).
+- **Someone who copies the browser's stored data off the phone** (a rooted phone, a forensic tool, a malicious backup): with a **6-digit PIN**, they could try all million PINs on a computer within minutes, because the waiting only happens inside the app. With a **passphrase** of four or more random words, that becomes impractical. Fingerprint unlock doesn't change this, since the PIN or passphrase can always open the data too. Pick a passphrase if this matters to you.
+- **While the app is open and unlocked,** anything that can read the screen or run code in the page sees your numbers.
+- **Backups** are encrypted only if you give the backup a passphrase. The lock covers data stored on this phone.
+- **If you forget the PIN or passphrase,** the data on this phone can't be recovered. You can erase it from the lock screen and restore from sync or a backup, so check one of those works before turning the lock on.
+- **Fingerprint or face** needs a browser that supports passkeys with the PRF extension (recent Chrome on Android with Google Password Manager, Safari on iOS 18 or later). The app offers it only when the browser says it can, and only keeps it if the passkey really returns a secret. Each device has its own lock.
+
+The eye button in the top bar only blurs amounts for people looking over your shoulder; it is not a lock.
 
 ## Honest limits
 
@@ -62,7 +76,7 @@ No build step. Plain HTML, CSS and JavaScript:
 - `js/calc.js`: all money math (net worth, projections, goals, loans, XIRR, health checks, data cleaning and sync merging)
 - `js/importers.js`: CSV and CAS parsing
 - `js/prices.js`: live price lookups
-- `js/store.js`: storage, encryption, backup and GitHub sync
+- `js/store.js`: storage, app lock, encryption, backup and GitHub sync
 - `js/charts.js`: SVG charts
 - `js/app.js`: the screens
 - `vendor/pdfjs/`: Mozilla pdf.js 3.11.174 (Apache 2.0), loaded only when you import a CAS, with `isEvalSupported: false`
