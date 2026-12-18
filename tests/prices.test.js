@@ -1,4 +1,4 @@
-// Live price parsing and refresh, with the network faked. Run with: node --test tests/
+// Live price parsing and refresh, with the network faked. Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../js/prices.js');

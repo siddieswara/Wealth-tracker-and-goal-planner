@@ -1,4 +1,4 @@
-// File import tests. Run with: node --test tests/
+// File import tests. Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const I = require('../js/importers.js');
