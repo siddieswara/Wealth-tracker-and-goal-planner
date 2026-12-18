@@ -13,7 +13,7 @@
      random data key. That key is itself stored only wrapped: once under a key derived from
      your PIN or passphrase (PBKDF2-SHA256, 600,000 rounds), and optionally once under a key
      from a passkey's PRF output (fingerprint or face). While locked, nothing private is in
-     memory and nothing can be read or written. */
+     memory held by the app and nothing can be read or written. */
   const SECRET = [LS, LSS, LSK], LITER = 600000;
   const LK = { key: null, raw: null, cache: new Map(), q: Promise.resolve(), onError: null };
   const lockRec = () => { const r = read(LSL); return r && r.v === 1 && r.wrap && r.salt ? r : null; };

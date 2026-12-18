@@ -47,7 +47,7 @@ No amounts are ever sent to a price service. Each service also sees your IP addr
 
 ### App lock
 
-Turn it on under **More → App lock**. With it on, your holdings, goals, history, sync settings (including the GitHub token and sync passphrase) and API keys are stored AES-256-GCM encrypted in the browser. The key that opens them is stored only in wrapped form: once under your PIN or passphrase (PBKDF2-SHA256, 600,000 rounds), and, if you add it, once under a passkey that releases its secret only after a fingerprint or face check (the WebAuthn PRF extension). While the app is locked, nothing private is in memory. It locks again when you leave it, after the delay you choose.
+Turn it on under **More → App lock**. With it on, your holdings, goals, history, sync settings (including the GitHub token and sync passphrase) and API keys are stored AES-256-GCM encrypted in the browser. The key that opens them is stored only in wrapped form: once under your PIN or passphrase (PBKDF2-SHA256, 600,000 rounds), and, if you add it, once under a passkey that releases its secret only after a fingerprint or face check (the WebAuthn PRF extension). When it locks, the app drops its decrypted copy and the key (the browser frees that memory later, so this isn't a guarantee against someone inspecting the running browser). It locks again when you leave it, after the delay you choose.
 
 What it does and doesn't protect against:
 
