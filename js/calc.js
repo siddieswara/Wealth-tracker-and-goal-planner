@@ -213,7 +213,9 @@
     } else {
       nh.value = round2(num(h.value) + amt); rec.valueAdded = amt;
       // A priced holding buys units at the last known price, so a refresh or an untick keeps it right.
-      const per = num(h.units) > 0 ? linkedRaw({ ...h, units: 1 }, cfg) : null;
+      // Before its first price arrives, the value per unit stands in for the price.
+      let per = num(h.units) > 0 ? linkedRaw({ ...h, units: 1 }, cfg) : null;
+      if (!(per > 0) && h.link && num(h.units) > 0 && num(h.value) > 0) per = num(h.value) / num(h.units);
       if (per > 0 && amt > 0) { const u = amt / per; nh.units = num(h.units) + u; rec.unitsAdded = u; }
       // Holdings with a transaction history get the payment as a dated flow, so XIRR stays honest.
       if (Array.isArray(h.txns) && h.txns.length && amt > 0) { nh.txns = [...h.txns, { d: date || new Date().toISOString().slice(0, 10), amt, tick: month }]; rec.txn = 1; }
@@ -223,7 +225,9 @@
         const base = cfg.base || 'INR', cur = h.cur || base;
         if (cur !== base) {
           const fx = fxRate(cur, cfg), ib = numOrNull(h.investedBase);
-          if (fx > 0) { const prev = ib != null && ib > 0 ? ib : inv * fx; nh.investedBase = round2(prev + amt * fx); rec.invBaseAdded = round2(nh.investedBase - prev); }
+          // Only a holding that keeps its cost in the main currency gets this payment's cost added;
+          // otherwise the cost stays an estimate at today's rate, and an untick leaves it as it was.
+          if (fx > 0 && ib != null && ib > 0) { nh.investedBase = round2(ib + amt * fx); rec.invBaseAdded = round2(nh.investedBase - ib); }
         }
       }
     }
@@ -429,7 +433,9 @@
   function merge(a, b, now = Date.now()) {
     const out = { cfg: null, tomb: { ...(a.tomb || {}) } };
     for (const [k, t] of Object.entries(b.tomb || {})) out.tomb[k] = Math.max(num(out.tomb[k]), num(t));
-    const pick = (x, y) => !x ? y : !y ? x : (num(y._t) > num(x._t) ? y : x);
+    // Same time on both devices: both pick the same copy, so they agree instead of swapping forever.
+    const canon = o => JSON.stringify(o, (k, v) => isObj(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v);
+    const pick = (x, y) => !x ? y : !y ? x : num(y._t) > num(x._t) ? y : num(y._t) < num(x._t) ? x : canon(y) > canon(x) ? y : x;
     out.cfg = pick(a.cfg && a.cfg._t ? a.cfg : null, b.cfg && b.cfg._t ? b.cfg : null) || a.cfg || b.cfg || { ...CFG0 };
     for (const c of COLS) {
       out[c] = {}; const A = a[c] || {}, B = b[c] || {};

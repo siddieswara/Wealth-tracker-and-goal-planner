@@ -237,3 +237,24 @@ test('a gold SIP buys grams at the price after purity and premium, and untick re
   const back = C.undoTick({ ...holding, price: 9000, value: C.linkedValue({ ...holding, price: 9000 }, c) }, paid, c);
   close(back.units, 10, 1e-9); close(back.value, 10 * 22 / 24 * 9000 * 1.03, 0.01);
 });
+
+test('a foreign SIP with no rupee cost on record leaves none behind after an untick', () => {
+  const h = { name: 'US fund', kind: 'ETF', cur: 'USD', value: 42201.52, invested: 1180.27, monthly: 50 };
+  const { holding, paid } = C.applyTick(h, cfg, '2027-02', 1);
+  assert.equal(C.undoTick(holding, paid, cfg).investedBase, undefined, 'the cost stays an estimate at today\'s rate');
+});
+
+test('a SIP paid before a fund\'s first price is kept when the price arrives, and untick removes it', () => {
+  const P = require('../js/prices.js');
+  const h = { name: 'New fund', kind: 'Equity mutual fund', units: 1397.07, price: 0, value: 3181463.69, monthly: 2500, link: { src: 'mf', code: '2' } };
+  const { holding, paid } = C.applyTick(h, cfg, '2027-02', 1);
+  const priced = P.priced(holding, { price: 1750, priceAt: 1, updated: 1 }, cfg);
+  close(priced.value, (3181463.69 + 2500) / 3181463.69 * 1397.07 * 1750, 0.02, 'the SIP survives the first price');
+  close(C.undoTick(priced, paid, cfg).value, 1397.07 * 1750, 0.01, 'untick');
+});
+
+test('two devices that changed the same item at the same moment pick the same copy', () => {
+  const a = { cfg: null, holdings: { h5: { name: 'Gold', value: 1, _t: 5 } }, goals: {}, snaps: {}, paid: {}, tomb: {} };
+  const b = { cfg: null, holdings: { h5: { name: 'Share', value: 2, _t: 5 } }, goals: {}, snaps: {}, paid: {}, tomb: {} };
+  assert.deepEqual(C.merge(a, b, 10).holdings, C.merge(b, a, 10).holdings);
+});

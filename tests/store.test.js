@@ -11,7 +11,8 @@ globalThis.localStorage = {
   removeItem: k => { mem.delete(k); },
   clear: () => mem.clear()
 };
-globalThis.self = { WT: { calc: require('../js/calc.js') } };
+const C0 = require('../js/calc.js');
+globalThis.self = { WT: { calc: C0 } };
 require('../js/store.js');
 const ST = globalThis.self.WT.store;
 
@@ -100,4 +101,18 @@ test('sync stops if a private repository turns public later in the same session'
   await runSync({ ...cfg });
   assert.equal(puts.length, 1, 'nothing uploaded once public');
   assert.match(ST.Sync.err, /public/i);
+});
+
+test('sweep: backups, plain and encrypted, read back exactly as saved', async () => {
+  let seed = 99;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 300; i++) {
+    const s = { cfg: { ...C0.CFG0, income: Math.round(rnd() * 1e6), _t: 5 }, holdings: {}, goals: {}, snaps: {}, paid: {}, tomb: {} };
+    for (let k = Math.floor(rnd() * 6); k > 0; k--) s.holdings['h' + k] = { name: 'Holding ₹ "' + k + '"', kind: 'Index fund', value: Math.round(rnd() * 1e8) / 100, units: rnd() * 1000, link: { src: 'mf', code: String(k) }, txns: [{ d: '2025-01-05', amt: 1000, tick: '2026-12' }], _t: k };
+    if (rnd() < 0.5) s.paid['2026-12:h1'] = { m: '2026-12', amt: 500, unitsAdded: rnd(), h: 'h1' };
+    if (rnd() < 0.3) s.tomb['holdings/h9'] = 7;
+    const pass = i % 30 === 0 ? 'correct horse battery ' + i : '';
+    const back = await ST.readBackup(await ST.backupText(s, pass), pass);
+    assert.deepEqual(back, C0.sanitizeState(s), `backup ${i}${pass ? ' (encrypted)' : ''} changed`);
+  }
 });
