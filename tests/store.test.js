@@ -80,3 +80,24 @@ test('sync to a private repository with a passphrase uploads only ciphertext', a
   assert.ok(!body.includes('Secret fund'), 'no plain data in the upload');
   assert.ok(ST.isEncrypted(JSON.parse(body)));
 });
+
+test('sync stops when GitHub does not say whether the repository is private', async () => {
+  await reset(); ST.Sync.okRepo = null;
+  const puts = fakeGitHub({});
+  await runSync({ repo: 'me/unknown', path: 'w.json', token: 't', pass: 'correct horse battery' });
+  assert.equal(puts.length, 0, 'nothing uploaded');
+  assert.match(ST.Sync.err, /private/i);
+});
+
+test('sync stops if a private repository turns public later in the same session', async () => {
+  await reset(); ST.Sync.okRepo = null;
+  const info = { private: true };
+  const puts = fakeGitHub(info);
+  const cfg = { repo: 'me/flip', path: 'w.json', token: 't', pass: 'correct horse battery' };
+  await runSync(cfg);
+  assert.equal(puts.length, 1, 'first sync uploads');
+  info.private = false;
+  await runSync({ ...cfg });
+  assert.equal(puts.length, 1, 'nothing uploaded once public');
+  assert.match(ST.Sync.err, /public/i);
+});

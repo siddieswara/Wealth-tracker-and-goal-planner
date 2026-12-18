@@ -121,17 +121,17 @@
       const clean = C.sanitizeState(data);
       return { sha: j.sha, data: pick(clean), wasEnc };
     },
-    // Refuse a public repository (once per repository per session).
+    // Upload only to a repository GitHub confirms is private, checked before every upload.
     async checkRepo() {
-      if (this.okRepo === this.cfg.repo) return;
       const r = await fetch(`https://api.github.com/repos/${this.cfg.repo.split('/').map(encodeURIComponent).join('/')}`, { headers: this.hdr(), cache: 'no-store' });
       if (!r.ok) throw await this.fail(r);
       let j = {}; try { j = await r.json(); } catch (e) { }
       if (j && j.private === false) throw new Error('That repository is public. Use a private one.');
-      this.okRepo = this.cfg.repo;
+      if (!j || j.private !== true) throw new Error('GitHub didn\'t confirm the repository is private, so nothing was uploaded.');
     },
     async push(st, sha) {
       if (!this.cfg.pass) throw new Error('Set an encryption passphrase. Sync never uploads plain data.');
+      await this.checkRepo();
       const body0 = { app: 'wealth-tracker', v: 4, ...st };
       const content = await encrypt(body0, this.cfg.pass);
       const body = { message: 'Update from wealth tracker', content: b64enc(JSON.stringify(content, null, 1)) };
@@ -149,7 +149,6 @@
       this.busy = true; this.status('Syncing…');
       try {
         if (!this.cfg.pass) throw new Error('Set an encryption passphrase. Sync never uploads plain data.');
-        await this.checkRepo();
         let done = false;
         for (let i = 0; i < 4 && !done; i++) {
           const remote = await this.pull(), local = pick(get());

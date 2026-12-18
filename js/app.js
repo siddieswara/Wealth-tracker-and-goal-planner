@@ -117,13 +117,11 @@
       if (S.paid[k]) return;
       const dn = new Date(), today = new Date(dn - dn.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
       const r = C.applyTick(h, S.cfg, cur(), planned().length, today), nh = r.holding, rec = { ...r.paid, h: id };
-      // A fund priced from its units: buy units at the last known price so a refresh keeps it.
-      if (!debt && h.link && num(h.units) > 0 && num(h.price) > 0) { const u = num(h.monthly) / num(h.price); nh.units = num(h.units) + u; rec.unitsAdded = u; }
       put('holdings', id, nh, true); put('paid', k, rec, true); buzz();
       toast(debt ? `${h.name}: ${money(rec.principal, h.cur || base())} off the loan, ${money(rec.interest, h.cur || base())} interest` : `${h.name}: ${money(num(h.monthly), h.cur || base())} added`);
     } else {
       const rec = S.paid[k]; if (!rec) return;
-      const nh = C.undoTick(h, rec, S.cfg); if (rec.unitsAdded) nh.units = Math.max(0, num(h.units) - num(rec.unitsAdded));
+      const nh = C.undoTick(h, rec, S.cfg);
       put('holdings', id, nh, true); del('paid', k, true);
     }
     render();

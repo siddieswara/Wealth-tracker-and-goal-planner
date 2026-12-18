@@ -197,6 +197,13 @@
      Ticking a payment changes the holding by what actually happened: an investment grows by
      the amount, a loan shrinks only by the principal part of the EMI. The record keeps the
      exact changes so unticking undoes them. */
+  // Value of a holding priced from its units (fund NAV, share price, gold per gram), or null.
+  function linkedRaw(h, cfg) {
+    const p = num(h.price); if (!h.link || !(p > 0)) return null;
+    const u = num(h.units);
+    return h.link.src === 'gold' ? u * (num(h.link.carat) || 24) / 24 * p * (1 + num((cfg || CFG0).goldPremium) / 100) : u * p;
+  }
+  function linkedValue(h, cfg) { const v = linkedRaw(h, cfg); return v == null ? null : round2(v); }
   function applyTick(h, cfg, month, of, date) {
     const debt = groupOf(h.kind, cfg) === 'Debt', amt = num(h.monthly), nh = { ...h };
     const rec = { m: month, amt, of: num(of) };
@@ -205,6 +212,9 @@
       nh.value = round2(t.owed); rec.interest = round2(t.interest); rec.principal = round2(num(h.value) - nh.value);
     } else {
       nh.value = round2(num(h.value) + amt); rec.valueAdded = amt;
+      // A priced holding buys units at the last known price, so a refresh or an untick keeps it right.
+      const per = num(h.units) > 0 ? linkedRaw({ ...h, units: 1 }, cfg) : null;
+      if (per > 0 && amt > 0) { const u = amt / per; nh.units = num(h.units) + u; rec.unitsAdded = u; }
       // Holdings with a transaction history get the payment as a dated flow, so XIRR stays honest.
       if (Array.isArray(h.txns) && h.txns.length && amt > 0) { nh.txns = [...h.txns, { d: date || new Date().toISOString().slice(0, 10), amt, tick: month }]; rec.txn = 1; }
       const inv = numOrNull(h.invested);
@@ -223,7 +233,10 @@
     const debt = groupOf(h.kind, cfg) === 'Debt', nh = { ...h };
     if (debt) nh.value = round2(num(h.value) + (rec.principal != null ? num(rec.principal) : num(rec.amt)));
     else {
-      nh.value = round2(Math.max(0, num(h.value) - num(rec.valueAdded != null ? rec.valueAdded : rec.amt)));
+      const lv = rec.unitsAdded != null && h.link ? linkedValue({ ...h, units: Math.max(0, num(h.units) - num(rec.unitsAdded)) }, cfg) : null;
+      if (rec.unitsAdded != null) nh.units = Math.max(0, num(h.units) - num(rec.unitsAdded));
+      // Units bought are removed at today's price; otherwise the amount added is taken off.
+      nh.value = lv != null ? lv : round2(Math.max(0, num(h.value) - num(rec.valueAdded != null ? rec.valueAdded : rec.amt)));
       if (rec.invAdded != null) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.invAdded)));
       else if (rec.valueAdded == null && numOrNull(h.invested) > 0) nh.invested = round2(Math.max(0, num(h.invested) - num(rec.amt)));
       if (rec.invBaseAdded != null && numOrNull(h.investedBase) != null) nh.investedBase = round2(Math.max(0, num(h.investedBase) - num(rec.invBaseAdded)));
@@ -452,7 +465,7 @@
     num, numOrNull, clamp, round2, ym, isMonthKey, mIdx, keyOf, addMonths, mdiff,
     assetMonthly, loanMonthly, typeList, groupOf, tagOf, regionOf, fxRate, endsOf, activeIn, normHolding, holdingsOf,
     sim, wrate, goalAlloc, goalParts, allocUse, goalPlan,
-    emiTick, amortize, emiFor, applyTick, undoTick, xirr, holdingXirr,
+    emiTick, amortize, emiFor, linkedValue, applyTick, undoTick, xirr, holdingXirr,
     figures, breakdown, snapshot, rebaseRates, checks, nextStep,
     validId, clean, sanitizeState, merge, money, short, pct
   };

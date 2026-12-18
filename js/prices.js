@@ -98,8 +98,8 @@
      Returns the changed holdings and rates; never writes anything itself. */
   // A quote applied to a holding as it is now: value from its current units.
   function priced(h, q, cfg) {
-    const value = h.link && h.link.src === 'gold' ? goldValue(h.units, h.link.carat, q.price, (cfg || C.CFG0).goldPremium) : C.num(h.units) * q.price;
-    return { ...h, price: q.price, priceAt: q.priceAt, value: C.round2(value), updated: q.updated };
+    const nh = { ...h, price: q.price, priceAt: q.priceAt, updated: q.updated };
+    nh.value = C.linkedValue(nh, cfg); return nh;
   }
   async function refresh(state, opt = {}) {
     const cfg = state.cfg || C.CFG0, base = cfg.base || 'INR', now = opt.now || Date.now(), live = opt.live || {};

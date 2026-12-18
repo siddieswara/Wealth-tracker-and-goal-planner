@@ -218,3 +218,22 @@ test('a paid SIP is a dated cash flow, so it does not inflate XIRR', () => {
   const back = C.undoTick(holding, paid, cfg);
   assert.deepEqual(back.txns, h.txns, 'untick removes the flow');
 });
+
+test('unticking a SIP after the price moved removes the units it bought', () => {
+  const h = { name: 'Fund', kind: 'Index fund', units: 100, price: 80, value: 8000, invested: 8000, monthly: 800, link: { src: 'mf', code: '1' } };
+  const { holding, paid } = C.applyTick(h, cfg, CUR, 1, '2026-12-18');
+  close(holding.units, 110, 1e-9); close(holding.value, 8800, 0.01);
+  const repriced = { ...holding, price: 90, value: holding.units * 90 }; // ₹9,900 after the NAV moves
+  const back = C.undoTick(repriced, paid, cfg);
+  close(back.units, 100, 1e-9); close(back.value, 9000, 0.01, 'value after untick'); close(back.invested, 8000, 0.01);
+});
+
+test('a gold SIP buys grams at the price after purity and premium, and untick removes them', () => {
+  const c = { ...cfg, goldPremium: 3 };
+  const h = { name: 'Gold', kind: 'Gold', units: 10, price: 8000, value: 10 * 22 / 24 * 8000 * 1.03, monthly: 5000, link: { src: 'gold', carat: 22 } };
+  const { holding, paid } = C.applyTick(h, c, CUR, 1, '2026-12-18');
+  close(holding.value, h.value + 5000, 0.01);
+  close(C.linkedValue(holding, c), holding.value, 0.01, 'value matches the grams held');
+  const back = C.undoTick({ ...holding, price: 9000, value: C.linkedValue({ ...holding, price: 9000 }, c) }, paid, c);
+  close(back.units, 10, 1e-9); close(back.value, 10 * 22 / 24 * 9000 * 1.03, 0.01);
+});
